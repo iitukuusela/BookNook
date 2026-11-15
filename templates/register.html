@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+    <meta charset="UTF-8">
+    <title>Rekisteröidy - BOOKNook</title>
+</head>
+<body>
+    <h1>Luo BOOKNook-tunnus</h1>
+    {% if error %}
+    <p>{{ error }}</p>
+    {% endif %}
+
+    <form method="POST">
+        <label for="username">Käyttäjätunnus:</label>
+        <input type="text" id="username" name="username" required>
+
+        <br><br>
+
+        <label for="password">Salasana:</label>
+        <input type="password" id="password" name="password" required>
+
+        <br><br>
+
+        <button type="submit">Rekisteröidy</button>
+    </form>
+</body>
+</html>

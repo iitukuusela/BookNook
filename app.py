@@ -1,0 +1,231 @@
+
+from flask import Flask, render_template, request, redirect, session
+from werkzeug.security import generate_password_hash, check_password_hash
+import db
+
+app = Flask(__name__)
+app.secret_key = "booknook-secret-key"
+
+
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+
+@app.route("/test")
+def test():
+    books = db.query("SELECT * FROM books")
+    return f"Kirjoja tietokannassa: {len(books)}"
+
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if request.method == "POST":
+        username = request.form["username"]
+        password = request.form["password"]
+
+        existing_user = db.query(
+            "SELECT id FROM users WHERE username = ?",
+            [username]
+        )
+
+        if existing_user:
+            return render_template(
+                "register.html",
+                error="Käyttäjätunnus on jo käytössä."
+            )
+
+        password_hash = generate_password_hash(password)
+
+        db.execute(
+            "INSERT INTO users (username, password_hash) VALUES (?, ?)",
+            [username, password_hash]
+        )
+
+        return redirect("/")
+
+    return render_template("register.html")
+
+
+@app.route("/add_book", methods=["GET", "POST"])
+def add_book():
+    if "user_id" not in session:
+        return redirect("/login")
+
+    if request.method == "POST":
+        title = request.form["title"]
+        author = request.form["author"]
+        description = request.form["description"]
+        price = request.form["price"]
+        condition_id = request.form["condition_id"]
+
+        db.execute(
+            """
+            INSERT INTO books
+            (user_id, title, author, description, price, condition_id)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            [
+                session["user_id"],
+                title,
+                author,
+                description,
+                price,
+                condition_id
+            ]
+        )
+
+        return redirect("/")
+
+    conditions = db.query("SELECT * FROM conditions")
+
+    return render_template("add_book.html", conditions=conditions)
+
+
+
+@app.route("/books")
+def books():
+    search = request.args.get("search", "")
+
+    books = db.query(
+        """
+        SELECT
+            books.id,
+            books.title,
+            books.author,
+            books.description,
+            books.price,
+            conditions.name AS condition,
+            users.username
+        FROM books
+        JOIN conditions ON books.condition_id = conditions.id
+        JOIN users ON books.user_id = users.id
+        WHERE books.status = 'available'
+        AND (books.title LIKE ? OR books.author LIKE ?)
+        ORDER BY books.id DESC
+        """,
+        ["%" + search + "%", "%" + search + "%"]
+    )
+
+    return render_template("books.html", books=books, search=search)
+
+
+@app.route("/my_books")
+def my_books():
+    if "user_id" not in session:
+        return redirect("/login")
+
+    books = db.query(
+        """
+        SELECT
+            books.id,
+            books.title,
+            books.author,
+            books.description,
+            books.price,
+            conditions.name AS condition
+        FROM books
+        JOIN conditions ON books.condition_id = conditions.id
+        WHERE books.user_id = ?
+        ORDER BY books.id DESC
+        """,
+        [session["user_id"]]
+    )
+
+    return render_template("my_books.html", books=books)
+
+
+@app.route("/edit_book/<int:book_id>", methods=["GET", "POST"])
+def edit_book(book_id):
+    if "user_id" not in session:
+        return redirect("/login")
+
+    book = db.query(
+        "SELECT * FROM books WHERE id = ? AND user_id = ?",
+        [book_id, session["user_id"]]
+    )
+
+    if not book:
+        return "Kirjaa ei löytynyt tai se ei kuulu sinulle."
+
+    if request.method == "POST":
+        title = request.form["title"]
+        author = request.form["author"]
+        description = request.form["description"]
+        price = request.form["price"]
+        condition_id = request.form["condition_id"]
+
+        db.execute(
+            """
+            UPDATE books
+            SET title = ?, author = ?, description = ?,
+                price = ?, condition_id = ?
+            WHERE id = ? AND user_id = ?
+            """,
+            [
+                title,
+                author,
+                description,
+                price,
+                condition_id,
+                book_id,
+                session["user_id"]
+            ]
+        )
+
+        return redirect("/my_books")
+
+    conditions = db.query("SELECT * FROM conditions")
+
+    return render_template(
+        "edit_book.html",
+        book=book[0],
+        conditions=conditions
+    )
+
+@app.route("/delete_book/<int:book_id>", methods=["POST"])
+def delete_book(book_id):
+    if "user_id" not in session:
+        return redirect("/login")
+
+    db.execute(
+        "DELETE FROM books WHERE id = ? AND user_id = ?",
+        [book_id, session["user_id"]]
+    )
+
+    return redirect("/my_books")
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        username = request.form["username"]
+        password = request.form["password"]
+
+        user = db.query(
+            "SELECT * FROM users WHERE username = ?",
+            [username]
+        )
+
+        if user and check_password_hash(user[0]["password_hash"], password):
+            session["user_id"] = user[0]["id"]
+            session["username"] = user[0]["username"]
+
+            return redirect("/")
+
+        return render_template(
+            "login.html",
+            error="Virheellinen käyttäjätunnus tai salasana."
+        )
+
+    return render_template("login.html")
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect("/")
+
+
+if __name__ == "__main__":
+    app.run(debug=True, port=5001)

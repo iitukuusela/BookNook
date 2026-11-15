@@ -1,0 +1,41 @@
+
+<!DOCTYPE html>
+<html lang="fi">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Selaa kirjoja - BOOKNook</title>
+</head>
+<body>
+    <h1>BOOKNook – Selaa kirjoja</h1>
+
+    <form method="GET" action="/books">
+        <input
+        type="text"
+        name="search"
+        placeholder="Hae kirjan nimellä tai kirjailijalla..."
+        value="{{ search }}"
+        >
+        <button type="submit">Hae</button>
+    </form>
+
+
+    {% if books %}
+        {% for book in books %}
+            <div>
+                <h2>{{ book.title }}</h2>
+                <p>Kirjailija: {{ book.author }}</p>
+                <p>Kuvaus: {{ book.description }}</p>
+                <p>Hinta: {{ book.price }} €</p>
+                <p>Kunto: {{ book.condition }}</p>
+                <p>Myyjä: {{ book.username }}</p>
+            </div>
+            <hr>
+        {% endfor %}
+    {% else %}
+        <p>Kirjoja ei ole vielä lisätty.</p>
+    {% endif %}
+
+    <a href="/">Takaisin etusivulle</a>
+</body>
+</html>

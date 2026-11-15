@@ -1,0 +1,38 @@
+
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+    <meta charset="UTF-8">
+    <title>Omat kirjat - BOOKNook</title>
+</head>
+<body>
+    <h1>Omat kirjani</h1>
+
+    {% if books %}
+        {% for book in books %}
+            <div>
+                <h2>{{ book.title }}</h2>
+                <p>Kirjailija: {{ book.author }}</p>
+                <p>Kuvaus: {{ book.description }}</p>
+                <p>Hinta: {{ book.price }} €</p>
+                <p>Kunto: {{ book.condition }}</p>
+
+                <a href="/edit_book/{{ book.id }}">Muokkaa</a>
+
+
+                <form method="POST" action="/delete_book/{{ book.id }}">
+                    <button type="submit">Poista kirja</button>
+                </form>
+
+            </div>
+            <hr>
+        {% endfor %}
+    {% else %}
+        <p>Et ole vielä lisännyt kirjoja.</p>
+    {% endif %}
+
+    <a href="/add_book">Lisää uusi kirja</a>
+    <br><br>
+    <a href="/">Takaisin etusivulle</a>
+</body>
+</html>
