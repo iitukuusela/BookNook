@@ -35,8 +35,20 @@ def test():
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
-        username = request.form["username"]
+        username = request.form["username"].strip()
         password = request.form["password"]
+
+        if len(username) < 3 or len(username) > 30:
+            return render_template(
+                "register.html",
+                error="Käyttäjätunnuksen tulee olla 3–30 merkkiä pitkä."
+            )
+
+        if len(password) < 8 or len(password) > 128:
+            return render_template(
+                "register.html",
+                error="Salasanan tulee olla vähintään 8 merkkiä pitkä."
+            )
 
         existing_user = db.query(
             "SELECT id FROM users WHERE username = ?",
@@ -61,6 +73,7 @@ def register():
         return redirect("/")
 
     return render_template("register.html")
+
 
 
 @app.route("/add_book", methods=["GET", "POST"])
