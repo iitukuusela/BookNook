@@ -81,12 +81,63 @@ def add_book():
     if "user_id" not in session:
         return redirect("/login")
 
+    conditions = db.query("SELECT * FROM conditions")
+
     if request.method == "POST":
-        title = request.form["title"]
-        author = request.form["author"]
-        description = request.form["description"]
-        price = request.form["price"]
-        condition_id = request.form["condition_id"]
+        title = request.form.get("title", "").strip()
+        author = request.form.get("author", "").strip()
+        description = request.form.get("description", "").strip()
+        price = request.form.get("price", "").strip()
+        condition_id = request.form.get("condition_id", "")
+
+        if not title or len(title) > 100:
+            return render_template(
+                "add_book.html",
+                conditions=conditions,
+                error="Otsikko ei saa olla tyhjä tai yli 100 merkkiä pitkä."
+            )
+
+        if not author or len(author) > 100:
+            return render_template(
+                "add_book.html",
+                conditions=conditions,
+                error="Kirjailijan nimi ei saa olla tyhjä tai yli 100 merkkiä pitkä."
+            )
+
+        if len(description) > 1000:
+            return render_template(
+                "add_book.html",
+                conditions=conditions,
+                error="Kuvaus saa olla enintään 1000 merkkiä pitkä."
+            )
+
+        try:
+            price = float(price)
+        except ValueError:
+            return render_template(
+                "add_book.html",
+                conditions=conditions,
+                error="Anna hinnaksi kelvollinen numero."
+            )
+
+        if not 0 <= price < float("inf") or round(price, 2) != price:
+            return render_template(
+                "add_book.html",
+                conditions=conditions,
+                error="Hinnan tulee olla vähintään 0 € ja sisältää enintään kaksi desimaalia."
+            )
+
+        valid_condition = db.query(
+            "SELECT id FROM conditions WHERE id = ?",
+            [condition_id]
+        )
+
+        if not valid_condition:
+            return render_template(
+                "add_book.html",
+                conditions=conditions,
+                error="Valitse kelvollinen kuntoluokitus."
+            )
 
         db.execute(
             """
@@ -105,8 +156,6 @@ def add_book():
         )
 
         return redirect("/")
-
-    conditions = db.query("SELECT * FROM conditions")
 
     return render_template("add_book.html", conditions=conditions)
 
@@ -177,12 +226,69 @@ def edit_book(book_id):
     if not book:
         return "Kirjaa ei löytynyt tai se ei kuulu sinulle."
 
+    conditions = db.query("SELECT * FROM conditions")
+
     if request.method == "POST":
-        title = request.form["title"]
-        author = request.form["author"]
-        description = request.form["description"]
-        price = request.form["price"]
-        condition_id = request.form["condition_id"]
+        title = request.form.get("title", "").strip()
+        author = request.form.get("author", "").strip()
+        description = request.form.get("description", "").strip()
+        price = request.form.get("price", "").strip()
+        condition_id = request.form.get("condition_id", "")
+
+        if not title or len(title) > 100:
+            return render_template(
+                "edit_book.html",
+                book=book[0],
+                conditions=conditions,
+                error="Otsikko ei saa olla tyhjä tai yli 100 merkkiä pitkä."
+            )
+
+        if not author or len(author) > 100:
+            return render_template(
+                "edit_book.html",
+                book=book[0],
+                conditions=conditions,
+                error="Kirjailijan nimi ei saa olla tyhjä tai yli 100 merkkiä pitkä."
+            )
+
+        if len(description) > 1000:
+            return render_template(
+                "edit_book.html",
+                book=book[0],
+                conditions=conditions,
+                error="Kuvaus saa olla enintään 1000 merkkiä pitkä."
+            )
+
+        try:
+            price = float(price)
+        except ValueError:
+            return render_template(
+                "edit_book.html",
+                book=book[0],
+                conditions=conditions,
+                error="Anna hinnaksi kelvollinen numero."
+            )
+
+        if not 0 <= price < float("inf") or round(price, 2) != price:
+            return render_template(
+                "edit_book.html",
+                book=book[0],
+                conditions=conditions,
+                error="Hinnan tulee olla vähintään 0 € ja sisältää enintään kaksi desimaalia."
+            )
+
+        valid_condition = db.query(
+            "SELECT id FROM conditions WHERE id = ?",
+            [condition_id]
+        )
+
+        if not valid_condition:
+            return render_template(
+                "edit_book.html",
+                book=book[0],
+                conditions=conditions,
+                error="Valitse kelvollinen kuntoluokitus."
+            )
 
         db.execute(
             """
@@ -203,8 +309,6 @@ def edit_book(book_id):
         )
 
         return redirect("/my_books")
-
-    conditions = db.query("SELECT * FROM conditions")
 
     return render_template(
         "edit_book.html",
