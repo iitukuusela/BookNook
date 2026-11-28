@@ -6,6 +6,11 @@
     <title>Muokkaa kirjaa - BOOKNook</title>
 </head>
 <body>
+    {% if error %}
+        <p>{{ error }}</p>
+    {% endif %}
+
+
     <h1>Muokkaa kirjaa</h1>
 
     <form method="POST">

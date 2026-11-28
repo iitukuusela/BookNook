@@ -6,6 +6,9 @@
     <title>Lisää kirja - BOOKNook</title>
 </head>
 <body>
+    {% if error %}
+        <p>{{ error }}</p>
+    {% endif %}
     <h1>Lisää kirja myyntiin</h1>
 
     <form method="POST">
