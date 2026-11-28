@@ -6,13 +6,21 @@
     <title>BOOKNook</title>
 </head>
 <body>
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
     <h1>Welcome to BOOKNook!</h1>
     <p>Buy, sell and trade books.</p>
 
     {% if session.get("user_id") %}
         <h2>Hei, {{ session.get("username") }}!</h2>
-        <p>Olet kirjautunut sisään.</p>
 
+        <a href="/add_book">Lisää uusi kirja</a>
+        <br><br>
+        <a href="/my_books">Omat kirjani</a>
+        <br><br>
         <a href="/logout">Kirjaudu ulos</a>
 
     {% else %}
@@ -22,5 +30,38 @@
         <br><br>
         <a href="/login">Kirjaudu sisään</a>
     {% endif %}
+
+    <hr>
+
+    <h2>Myynnissä olevat kirjat</h2>
+
+    <a href="/books">Selaa kaikkia kirjoja</a>
+
+    {% if books %}
+        {% for book in books %}
+            <div>
+                <h3>{{ book.title }}</h3>
+                <p>Kirjailija: {{ book.author }}</p>
+                <p>Kuvaus: {{ book.description }}</p>
+                <p>Hinta: {{ "%.2f"|format(book.price) }} €</p>
+                <p>Kunto: {{ book.condition }}</p>
+                <p>Myyjä: {{ book.username }}</p>
+
+                {% if session.get("user_id") == book.user_id %}
+                    <a href="/edit_book/{{ book.id }}">Muokkaa</a>
+
+                    <form method="POST"
+                          action="/delete_book/{{ book.id }}">
+                        <button type="submit">Poista kirja</button>
+                    </form>
+                {% endif %}
+            </div>
+
+            <hr>
+        {% endfor %}
+    {% else %}
+        <p>Myynnissä ei ole vielä kirjoja.</p>
+    {% endif %}
+
 </body>
 </html>

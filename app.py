@@ -1,5 +1,5 @@
 
-from flask import Flask, render_template, request, redirect, session
+from flask import Flask, render_template, request, redirect, session, flash
 from werkzeug.security import generate_password_hash, check_password_hash
 import db
 
@@ -55,6 +55,8 @@ def register():
             "INSERT INTO users (username, password_hash) VALUES (?, ?)",
             [username, password_hash]
         )
+
+        flash("Rekisteröityminen onnistui! Voit nyt kirjautua sisään.")
 
         return redirect("/")
 
