@@ -29,6 +29,10 @@
                 <p>Hinta: {{ book.price }} €</p>
                 <p>Kunto: {{ book.condition }}</p>
                 <p>Myyjä: {{ book.username }}</p>
+
+                {% if session.get("user_id") and session.get("user_id") != book.user_id %}
+                    <a href="/make_offer/{{ book.id }}">Tee tarjous</a>
+                {% endif %}
             </div>
             <hr>
         {% endfor %}

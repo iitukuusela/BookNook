@@ -169,6 +169,7 @@ def books():
         """
         SELECT
             books.id,
+            books.user_id,
             books.title,
             books.author,
             books.description,
@@ -186,6 +187,107 @@ def books():
     )
 
     return render_template("books.html", books=books, search=search)
+
+@app.route("/make_offer/<int:book_id>", methods=["GET", "POST"])
+def make_offer(book_id):
+    if "user_id" not in session:
+        return redirect("/login")
+
+    book = db.query(
+        """
+        SELECT books.*, users.username
+        FROM books
+        JOIN users ON books.user_id = users.id
+        WHERE books.id = ? AND books.status = 'available'
+        """,
+        [book_id]
+    )
+
+    if not book:
+        return "Kirjaa ei löytynyt."
+
+    if book[0]["user_id"] == session["user_id"]:
+        return "Et voi tehdä tarjousta omasta kirjastasi."
+
+    own_books = db.query(
+        """
+        SELECT id, title, author
+        FROM books
+        WHERE user_id = ? AND status = 'available'
+        """,
+        [session["user_id"]]
+    )
+
+    if request.method == "POST":
+        offer_type = request.form.get("offer_type")
+        offered_price = request.form.get("offered_price", "").strip()
+        offered_book_id = request.form.get("offered_book_id", "")
+
+        if offer_type == "purchase":
+            try:
+                offered_price = float(offered_price)
+            except ValueError:
+                offered_price = -1
+
+            if not 0 <= offered_price < float("inf") or round(offered_price, 2) != offered_price:
+                return render_template(
+                    "make_offer.html",
+                    book=book[0],
+                    own_books=own_books,
+                    error="Anna kelvollinen tarjoushinta."
+                )
+
+            db.execute(
+                """
+                INSERT INTO offers
+                (book_id, user_id, offer_type, offered_price)
+                VALUES (?, ?, 'purchase', ?)
+                """,
+                [book_id, session["user_id"], offered_price]
+            )
+
+        elif offer_type == "exchange":
+            valid_book = db.query(
+                """
+                SELECT id FROM books
+                WHERE id = ? AND user_id = ? AND status = 'available'
+                """,
+                [offered_book_id, session["user_id"]]
+            )
+
+            if not valid_book:
+                return render_template(
+                    "make_offer.html",
+                    book=book[0],
+                    own_books=own_books,
+                    error="Valitse oma myynnissä oleva kirjasi vaihtoon."
+                )
+
+            db.execute(
+                """
+                INSERT INTO offers
+                (book_id, user_id, offer_type, offered_book_id)
+                VALUES (?, ?, 'exchange', ?)
+                """,
+                [book_id, session["user_id"], offered_book_id]
+            )
+
+        else:
+            return render_template(
+                "make_offer.html",
+                book=book[0],
+                own_books=own_books,
+                error="Valitse kelvollinen tarjoustyyppi."
+            )
+
+        return redirect("/books")
+
+    return render_template(
+        "make_offer.html",
+        book=book[0],
+        own_books=own_books
+    )
+
 
 
 @app.route("/my_books")
