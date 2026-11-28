@@ -9,7 +9,21 @@ app.secret_key = "booknook-secret-key"
 
 @app.route("/")
 def index():
-    return render_template("index.html")
+    books = db.query(
+        """
+        SELECT books.id, books.user_id, books.title, books.author,
+               books.description, books.price,
+               conditions.name AS condition,
+               users.username
+        FROM books
+        JOIN conditions ON books.condition_id = conditions.id
+        JOIN users ON books.user_id = users.id
+        WHERE books.status = 'available'
+        ORDER BY books.id DESC
+        """
+    )
+
+    return render_template("index.html", books=books)
 
 
 @app.route("/test")
@@ -198,6 +212,10 @@ def delete_book(book_id):
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    if "user_id" in session:
+        return redirect("/")
+
+
     if request.method == "POST":
         username = request.form["username"]
         password = request.form["password"]
