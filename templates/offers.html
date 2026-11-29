@@ -1,0 +1,49 @@
+
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+    <meta charset="UTF-8">
+    <title>Saapuneet tarjoukset - BOOKNook</title>
+</head>
+<body>
+    <h1>Saapuneet tarjoukset</h1>
+
+    {% if offers %}
+        {% for offer in offers %}
+            <div>
+                <h2>{{ offer.book_title }}</h2>
+
+                <p>Tarjouksen tekijä: {{ offer.offer_username }}</p>
+
+                {% if offer.offer_type == "purchase" %}
+                    <p>Tarjoustyyppi: Ostotarjous</p>
+                    <p>Tarjottu hinta: {{ "%.2f"|format(offer.offered_price) }} €</p>
+                {% else %}
+                    <p>Tarjoustyyppi: Vaihtotarjous</p>
+                    <p>Vaihdossa tarjottu kirja: {{ offer.offered_book_title }}</p>
+                {% endif %}
+
+                <p>Tarjouksen tila: {{ offer.status }}</p>
+
+                {% if offer.status == "pending" %}
+                <form method="POST" action="/update_offer/{{ offer.id }}">
+                    <button type="submit" name="action" value="accept">
+                        Hyväksy tarjous
+                    </button>
+
+                    <button type="submit" name="action" value="reject">
+                        Hylkää tarjous
+                    </button>
+    </form>
+{% endif %}
+            </div>
+
+            <hr>
+        {% endfor %}
+    {% else %}
+        <p>Sinulle ei ole vielä saapunut tarjouksia.</p>
+    {% endif %}
+
+    <a href="/">Takaisin etusivulle</a>
+</body>
+</html>

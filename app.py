@@ -314,6 +314,73 @@ def my_books():
 
     return render_template("my_books.html", books=books)
 
+@app.route("/offers")
+def offers():
+    if "user_id" not in session:
+        return redirect("/login")
+
+    offers = db.query(
+        """
+        SELECT
+            offers.id,
+            offers.offer_type,
+            offers.offered_price,
+            offers.status,
+            offers.created_at,
+            books.title AS book_title,
+            users.username AS offer_username,
+            offered_books.title AS offered_book_title
+        FROM offers
+        JOIN books ON offers.book_id = books.id
+        JOIN users ON offers.user_id = users.id
+        LEFT JOIN books AS offered_books
+            ON offers.offered_book_id = offered_books.id
+        WHERE books.user_id = ?
+        ORDER BY offers.created_at DESC
+        """,
+        [session["user_id"]]
+    )
+
+    return render_template("offers.html", offers=offers)
+
+@app.route("/update_offer/<int:offer_id>", methods=["POST"])
+def update_offer(offer_id):
+    if "user_id" not in session:
+        return redirect("/login")
+
+    action = request.form.get("action")
+
+    if action not in ["accept", "reject"]:
+        return "Virheellinen toiminto."
+
+    offer = db.query(
+        """
+        SELECT offers.id, offers.book_id
+        FROM offers
+        JOIN books ON offers.book_id = books.id
+        WHERE offers.id = ?
+        AND books.user_id = ?
+        AND offers.status = 'pending'
+        """,
+        [offer_id, session["user_id"]]
+    )
+
+    if not offer:
+        return "Tarjousta ei löytynyt."
+
+    if action == "accept":
+        db.execute(
+            "UPDATE offers SET status = 'accepted' WHERE id = ?",
+            [offer_id]
+        )
+    else:
+        db.execute(
+            "UPDATE offers SET status = 'rejected' WHERE id = ?",
+            [offer_id]
+        )
+
+    return redirect("/offers")
+
 
 @app.route("/edit_book/<int:book_id>", methods=["GET", "POST"])
 def edit_book(book_id):
