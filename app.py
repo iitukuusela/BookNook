@@ -343,6 +343,37 @@ def offers():
 
     return render_template("offers.html", offers=offers)
 
+@app.route("/my_offers")
+def my_offers():
+    if "user_id" not in session:
+        return redirect("/login")
+
+    offers = db.query(
+        """
+        SELECT
+            offers.id,
+            offers.offer_type,
+            offers.offered_price,
+            offers.status,
+            offers.created_at,
+            books.title AS book_title,
+            users.username AS seller_username,
+            offered_books.title AS offered_book_title
+        FROM offers
+        JOIN books ON offers.book_id = books.id
+        JOIN users ON books.user_id = users.id
+        LEFT JOIN books AS offered_books
+            ON offers.offered_book_id = offered_books.id
+        WHERE offers.user_id = ?
+        ORDER BY offers.created_at DESC
+        """,
+        [session["user_id"]]
+    )
+
+    return render_template("my_offers.html", offers=offers)
+
+
+
 @app.route("/update_offer/<int:offer_id>", methods=["POST"])
 def update_offer(offer_id):
     if "user_id" not in session:
@@ -355,7 +386,7 @@ def update_offer(offer_id):
 
     offer = db.query(
         """
-        SELECT offers.id, offers.book_id
+        SELECT offers.id, offers.book_id, offers.offer_type
         FROM offers
         JOIN books ON offers.book_id = books.id
         WHERE offers.id = ?
@@ -368,11 +399,32 @@ def update_offer(offer_id):
     if not offer:
         return "Tarjousta ei löytynyt."
 
+    book_id = offer[0]["book_id"]
+    offer_type = offer[0]["offer_type"]
+
     if action == "accept":
         db.execute(
             "UPDATE offers SET status = 'accepted' WHERE id = ?",
             [offer_id]
         )
+
+        if offer_type == "purchase":
+            db.execute(
+                "UPDATE books SET status = 'sold' WHERE id = ?",
+                [book_id]
+            )
+
+            db.execute(
+                """
+                UPDATE offers
+                SET status = 'rejected'
+                WHERE book_id = ?
+                AND id != ?
+                AND status = 'pending'
+                """,
+                [book_id, offer_id]
+            )
+
     else:
         db.execute(
             "UPDATE offers SET status = 'rejected' WHERE id = ?",
@@ -380,6 +432,7 @@ def update_offer(offer_id):
         )
 
     return redirect("/offers")
+
 
 
 @app.route("/edit_book/<int:book_id>", methods=["GET", "POST"])

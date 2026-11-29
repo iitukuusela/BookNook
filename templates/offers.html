@@ -23,19 +23,26 @@
                     <p>Vaihdossa tarjottu kirja: {{ offer.offered_book_title }}</p>
                 {% endif %}
 
-                <p>Tarjouksen tila: {{ offer.status }}</p>
+                <p>Tarjouksen tila:
+                    {% if offer.status == "pending" %}
+                        Odottaa vastausta
+                    {% elif offer.status == "accepted" %}
+                        Hyväksytty
+                    {% elif offer.status == "rejected" %}
+                        Hylätty
+                    {% endif %}
+                </p>
 
                 {% if offer.status == "pending" %}
-                <form method="POST" action="/update_offer/{{ offer.id }}">
-                    <button type="submit" name="action" value="accept">
-                        Hyväksy tarjous
-                    </button>
-
-                    <button type="submit" name="action" value="reject">
-                        Hylkää tarjous
-                    </button>
-    </form>
-{% endif %}
+                    <form method="POST" action="/update_offer/{{ offer.id }}">
+                        <button type="submit" name="action" value="accept">
+                            Hyväksy tarjous
+                        </button>
+                        <button type="submit" name="action" value="reject">
+                            Hylkää tarjous
+                        </button>
+                    </form>
+                {% endif %}
             </div>
 
             <hr>
