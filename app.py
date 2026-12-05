@@ -542,47 +542,21 @@ def update_offer(offer_id):
     return redirect("/offers")
 
 
-
-
 @app.route("/edit_book/<int:book_id>", methods=["GET", "POST"])
 def edit_book(book_id):
     if "user_id" not in session:
         return redirect("/login")
 
-    book = db.query(
-        "SELECT * FROM books WHERE id = ? AND user_id = ?",
-        [book_id, session["user_id"]]
-    )
+    book = db.get_book_for_edit(book_id, session["user_id"])
 
     if not book:
         return "Kirjaa ei löytynyt tai se ei kuulu sinulle."
 
-    conditions = db.query("SELECT * FROM conditions")
-    genres = db.query("SELECT * FROM genres")
-    languages = db.query("SELECT * FROM languages")
-    formats = db.query("SELECT * FROM formats")
+    conditions, genres, languages, formats = db.get_book_form_options()
 
-    # Haetaan kirjan nykyiset luokittelut
-    selected_genres = [
-        str(row["genre_id"]) for row in db.query(
-            "SELECT genre_id FROM book_genres WHERE book_id = ?",
-            [book_id]
-        )
-    ]
-
-    selected_languages = [
-        str(row["language_id"]) for row in db.query(
-            "SELECT language_id FROM book_languages WHERE book_id = ?",
-            [book_id]
-        )
-    ]
-
-    selected_formats = [
-        str(row["format_id"]) for row in db.query(
-            "SELECT format_id FROM book_formats WHERE book_id = ?",
-            [book_id]
-        )
-    ]
+    selected_genres, selected_languages, selected_formats = (
+        db.get_book_classifications(book_id)
+    )
 
     def show_form(error=None):
         return render_template(
@@ -626,10 +600,7 @@ def edit_book(book_id):
         if not 0 <= price < float("inf") or round(price, 2) != price:
             return show_form("Hinnan tulee olla vähintään 0 € ja sisältää enintään kaksi desimaalia.")
 
-        valid_condition = db.query(
-            "SELECT id FROM conditions WHERE id = ?",
-            [condition_id]
-        )
+        valid_condition = db.validate_condition(condition_id)
 
         if not valid_condition:
             return show_form("Valitse kelvollinen kuntoluokitus.")
@@ -644,58 +615,25 @@ def edit_book(book_id):
         ]
 
         for table, selected_ids in selections:
-            if selected_ids:
-                placeholders = ",".join("?" for _ in selected_ids)
-                valid_ids = db.query(
-                    f"SELECT id FROM {table} WHERE id IN ({placeholders})",
-                    selected_ids
-                )
+            if selected_ids and not db.validate_classification_ids(table, selected_ids):
+                return show_form("Valitse vain kelvollisia luokitteluvaihtoehtoja.")
 
-                if len(valid_ids) != len(set(selected_ids)):
-                    return show_form("Valitse vain kelvollisia luokitteluvaihtoehtoja.")
-
-        # Päivitetään kirjan perustiedot
-        db.execute(
-            """
-            UPDATE books
-            SET title = ?, author = ?, description = ?,
-                price = ?, condition_id = ?
-            WHERE id = ? AND user_id = ?
-            """,
-            [
-                title,
-                author,
-                description,
-                price,
-                condition_id,
-                book_id,
-                session["user_id"]
-            ]
+        db.update_book(
+            book_id,
+            session["user_id"],
+            title,
+            author,
+            description,
+            price,
+            condition_id
         )
 
-        # Poistetaan vanhat luokittelut
-        db.execute("DELETE FROM book_genres WHERE book_id = ?", [book_id])
-        db.execute("DELETE FROM book_languages WHERE book_id = ?", [book_id])
-        db.execute("DELETE FROM book_formats WHERE book_id = ?", [book_id])
-
-        # Tallennetaan uudet luokittelut
-        for genre_id in selected_genres:
-            db.execute(
-                "INSERT INTO book_genres (book_id, genre_id) VALUES (?, ?)",
-                [book_id, genre_id]
-            )
-
-        for language_id in selected_languages:
-            db.execute(
-                "INSERT INTO book_languages (book_id, language_id) VALUES (?, ?)",
-                [book_id, language_id]
-            )
-
-        for format_id in selected_formats:
-            db.execute(
-                "INSERT INTO book_formats (book_id, format_id) VALUES (?, ?)",
-                [book_id, format_id]
-            )
+        db.update_book_classifications(
+            book_id,
+            selected_genres,
+            selected_languages,
+            selected_formats
+        )
 
         return redirect("/my_books")
 

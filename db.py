@@ -208,4 +208,73 @@ def add_book_classifications(book_id, genre_ids, language_ids, format_ids):
 
     if statements:
         execute_transaction(statements)
-        
+
+def get_book_for_edit(book_id, user_id):
+    return query(
+        "SELECT * FROM books WHERE id = ? AND user_id = ?",
+        [book_id, user_id]
+    )
+
+
+def get_book_classifications(book_id):
+    genres = query(
+        "SELECT genre_id FROM book_genres WHERE book_id = ?",
+        [book_id]
+    )
+
+    languages = query(
+        "SELECT language_id FROM book_languages WHERE book_id = ?",
+        [book_id]
+    )
+
+    formats = query(
+        "SELECT format_id FROM book_formats WHERE book_id = ?",
+        [book_id]
+    )
+
+    return (
+        [str(row["genre_id"]) for row in genres],
+        [str(row["language_id"]) for row in languages],
+        [str(row["format_id"]) for row in formats]
+    )
+
+
+def update_book(book_id, user_id, title, author, description, price, condition_id):
+    execute(
+        """
+        UPDATE books
+        SET title = ?, author = ?, description = ?,
+            price = ?, condition_id = ?
+        WHERE id = ? AND user_id = ?
+        """,
+        [title, author, description, price, condition_id, book_id, user_id]
+    )
+
+
+def update_book_classifications(book_id, genre_ids, language_ids, format_ids):
+    statements = [
+        ("DELETE FROM book_genres WHERE book_id = ?", [book_id]),
+        ("DELETE FROM book_languages WHERE book_id = ?", [book_id]),
+        ("DELETE FROM book_formats WHERE book_id = ?", [book_id])
+    ]
+
+    for genre_id in genre_ids:
+        statements.append((
+            "INSERT INTO book_genres (book_id, genre_id) VALUES (?, ?)",
+            [book_id, genre_id]
+        ))
+
+    for language_id in language_ids:
+        statements.append((
+            "INSERT INTO book_languages (book_id, language_id) VALUES (?, ?)",
+            [book_id, language_id]
+        ))
+
+    for format_id in format_ids:
+        statements.append((
+            "INSERT INTO book_formats (book_id, format_id) VALUES (?, ?)",
+            [book_id, format_id]
+        ))
+
+    execute_transaction(statements)
+    
