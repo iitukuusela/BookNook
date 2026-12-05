@@ -16,6 +16,9 @@
                 <p>Kuvaus: {{ book.description }}</p>
                 <p>Hinta: {{ book.price }} €</p>
                 <p>Kunto: {{ book.condition }}</p>
+                <p>Genret: {{ book.genres or "Ei määritelty" }}</p>
+                <p>Kielet: {{ book.languages or "Ei määritelty" }}</p>
+                <p>Formaatti: {{ book.formats or "Ei määritelty" }}</p>
 
                 <a href="/edit_book/{{ book.id }}">Muokkaa</a>
 

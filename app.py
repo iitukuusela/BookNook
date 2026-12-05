@@ -7,6 +7,7 @@ app = Flask(__name__)
 app.secret_key = "booknook-secret-key"
 
 
+
 @app.route("/")
 def index():
     books = db.query(
@@ -14,7 +15,29 @@ def index():
         SELECT books.id, books.user_id, books.title, books.author,
                books.description, books.price,
                conditions.name AS condition,
-               users.username
+               users.username,
+
+               (
+                   SELECT GROUP_CONCAT(genres.name, ', ')
+                   FROM book_genres
+                   JOIN genres ON book_genres.genre_id = genres.id
+                   WHERE book_genres.book_id = books.id
+               ) AS genres,
+
+               (
+                   SELECT GROUP_CONCAT(languages.name, ', ')
+                   FROM book_languages
+                   JOIN languages ON book_languages.language_id = languages.id
+                   WHERE book_languages.book_id = books.id
+               ) AS languages,
+
+               (
+                   SELECT GROUP_CONCAT(formats.name, ', ')
+                   FROM book_formats
+                   JOIN formats ON book_formats.format_id = formats.id
+                   WHERE book_formats.book_id = books.id
+               ) AS formats
+
         FROM books
         JOIN conditions ON books.condition_id = conditions.id
         JOIN users ON books.user_id = users.id
@@ -24,6 +47,7 @@ def index():
     )
 
     return render_template("index.html", books=books)
+
 
 
 @app.route("/test")
@@ -199,6 +223,7 @@ def add_book():
 
 
 
+
 @app.route("/books")
 def books():
     search = request.args.get("search", "")
@@ -213,7 +238,29 @@ def books():
             books.description,
             books.price,
             conditions.name AS condition,
-            users.username
+            users.username,
+
+            (
+                SELECT GROUP_CONCAT(genres.name, ', ')
+                FROM book_genres
+                JOIN genres ON book_genres.genre_id = genres.id
+                WHERE book_genres.book_id = books.id
+            ) AS genres,
+
+            (
+                SELECT GROUP_CONCAT(languages.name, ', ')
+                FROM book_languages
+                JOIN languages ON book_languages.language_id = languages.id
+                WHERE book_languages.book_id = books.id
+            ) AS languages,
+
+            (
+                SELECT GROUP_CONCAT(formats.name, ', ')
+                FROM book_formats
+                JOIN formats ON book_formats.format_id = formats.id
+                WHERE book_formats.book_id = books.id
+            ) AS formats
+
         FROM books
         JOIN conditions ON books.condition_id = conditions.id
         JOIN users ON books.user_id = users.id
@@ -225,6 +272,7 @@ def books():
     )
 
     return render_template("books.html", books=books, search=search)
+
 
 @app.route("/make_offer/<int:book_id>", methods=["GET", "POST"])
 def make_offer(book_id):
@@ -328,6 +376,7 @@ def make_offer(book_id):
 
 
 
+
 @app.route("/my_books")
 def my_books():
     if "user_id" not in session:
@@ -341,7 +390,29 @@ def my_books():
             books.author,
             books.description,
             books.price,
-            conditions.name AS condition
+            conditions.name AS condition,
+
+            (
+                SELECT GROUP_CONCAT(genres.name, ', ')
+                FROM book_genres
+                JOIN genres ON book_genres.genre_id = genres.id
+                WHERE book_genres.book_id = books.id
+            ) AS genres,
+
+            (
+                SELECT GROUP_CONCAT(languages.name, ', ')
+                FROM book_languages
+                JOIN languages ON book_languages.language_id = languages.id
+                WHERE book_languages.book_id = books.id
+            ) AS languages,
+
+            (
+                SELECT GROUP_CONCAT(formats.name, ', ')
+                FROM book_formats
+                JOIN formats ON book_formats.format_id = formats.id
+                WHERE book_formats.book_id = books.id
+            ) AS formats
+
         FROM books
         JOIN conditions ON books.condition_id = conditions.id
         WHERE books.user_id = ?
@@ -353,29 +424,7 @@ def my_books():
     return render_template("my_books.html", books=books)
 
 
-@app.route("/user/<int:user_id>")
-def user_profile(user_id):
-    user = db.query(
-        "SELECT id, username, created_at FROM users WHERE id = ?",
-        [user_id]
-    )
 
-    if not user:
-        abort(404)
-
-    stats = db.query(
-        """
-        SELECT
-            COUNT(*) AS total_books,
-            SUM(CASE WHEN status = 'available' THEN 1 ELSE 0 END)
-                AS available_books,
-            SUM(CASE WHEN status = 'sold' THEN 1 ELSE 0 END)
-                AS sold_books
-        FROM books
-        WHERE user_id = ?
-        """,
-        [user_id]
-    )
 
     books = db.query(
         """
@@ -386,7 +435,29 @@ def user_profile(user_id):
             books.description,
             books.price,
             books.status,
-            conditions.name AS condition
+            conditions.name AS condition,
+
+            (
+                SELECT GROUP_CONCAT(genres.name, ', ')
+                FROM book_genres
+                JOIN genres ON book_genres.genre_id = genres.id
+                WHERE book_genres.book_id = books.id
+            ) AS genres,
+
+            (
+                SELECT GROUP_CONCAT(languages.name, ', ')
+                FROM book_languages
+                JOIN languages ON book_languages.language_id = languages.id
+                WHERE book_languages.book_id = books.id
+            ) AS languages,
+
+            (
+                SELECT GROUP_CONCAT(formats.name, ', ')
+                FROM book_formats
+                JOIN formats ON book_formats.format_id = formats.id
+                WHERE book_formats.book_id = books.id
+            ) AS formats
+
         FROM books
         JOIN conditions ON books.condition_id = conditions.id
         WHERE books.user_id = ?
@@ -395,12 +466,6 @@ def user_profile(user_id):
         [user_id]
     )
 
-    return render_template(
-        "user_profile.html",
-        user=user[0],
-        stats=stats[0],
-        books=books
-    )
 
 
 @app.route("/offers")
@@ -580,6 +645,7 @@ def update_offer(offer_id):
 
 
 
+
 @app.route("/edit_book/<int:book_id>", methods=["GET", "POST"])
 def edit_book(book_id):
     if "user_id" not in session:
@@ -594,6 +660,45 @@ def edit_book(book_id):
         return "Kirjaa ei löytynyt tai se ei kuulu sinulle."
 
     conditions = db.query("SELECT * FROM conditions")
+    genres = db.query("SELECT * FROM genres")
+    languages = db.query("SELECT * FROM languages")
+    formats = db.query("SELECT * FROM formats")
+
+    # Haetaan kirjan nykyiset luokittelut
+    selected_genres = [
+        str(row["genre_id"]) for row in db.query(
+            "SELECT genre_id FROM book_genres WHERE book_id = ?",
+            [book_id]
+        )
+    ]
+
+    selected_languages = [
+        str(row["language_id"]) for row in db.query(
+            "SELECT language_id FROM book_languages WHERE book_id = ?",
+            [book_id]
+        )
+    ]
+
+    selected_formats = [
+        str(row["format_id"]) for row in db.query(
+            "SELECT format_id FROM book_formats WHERE book_id = ?",
+            [book_id]
+        )
+    ]
+
+    def show_form(error=None):
+        return render_template(
+            "edit_book.html",
+            book=book[0],
+            conditions=conditions,
+            genres=genres,
+            languages=languages,
+            formats=formats,
+            selected_genres=selected_genres,
+            selected_languages=selected_languages,
+            selected_formats=selected_formats,
+            error=error
+        )
 
     if request.method == "POST":
         title = request.form.get("title", "").strip()
@@ -602,47 +707,26 @@ def edit_book(book_id):
         price = request.form.get("price", "").strip()
         condition_id = request.form.get("condition_id", "")
 
+        selected_genres = request.form.getlist("genres")
+        selected_languages = request.form.getlist("languages")
+        selected_formats = request.form.getlist("formats")
+
         if not title or len(title) > 100:
-            return render_template(
-                "edit_book.html",
-                book=book[0],
-                conditions=conditions,
-                error="Otsikko ei saa olla tyhjä tai yli 100 merkkiä pitkä."
-            )
+            return show_form("Otsikko ei saa olla tyhjä tai yli 100 merkkiä pitkä.")
 
         if not author or len(author) > 100:
-            return render_template(
-                "edit_book.html",
-                book=book[0],
-                conditions=conditions,
-                error="Kirjailijan nimi ei saa olla tyhjä tai yli 100 merkkiä pitkä."
-            )
+            return show_form("Kirjailijan nimi ei saa olla tyhjä tai yli 100 merkkiä pitkä.")
 
         if len(description) > 1000:
-            return render_template(
-                "edit_book.html",
-                book=book[0],
-                conditions=conditions,
-                error="Kuvaus saa olla enintään 1000 merkkiä pitkä."
-            )
+            return show_form("Kuvaus saa olla enintään 1000 merkkiä pitkä.")
 
         try:
             price = float(price)
         except ValueError:
-            return render_template(
-                "edit_book.html",
-                book=book[0],
-                conditions=conditions,
-                error="Anna hinnaksi kelvollinen numero."
-            )
+            return show_form("Anna hinnaksi kelvollinen numero.")
 
         if not 0 <= price < float("inf") or round(price, 2) != price:
-            return render_template(
-                "edit_book.html",
-                book=book[0],
-                conditions=conditions,
-                error="Hinnan tulee olla vähintään 0 € ja sisältää enintään kaksi desimaalia."
-            )
+            return show_form("Hinnan tulee olla vähintään 0 € ja sisältää enintään kaksi desimaalia.")
 
         valid_condition = db.query(
             "SELECT id FROM conditions WHERE id = ?",
@@ -650,13 +734,29 @@ def edit_book(book_id):
         )
 
         if not valid_condition:
-            return render_template(
-                "edit_book.html",
-                book=book[0],
-                conditions=conditions,
-                error="Valitse kelvollinen kuntoluokitus."
-            )
+            return show_form("Valitse kelvollinen kuntoluokitus.")
 
+        if not selected_genres and not selected_languages and not selected_formats:
+            return show_form("Valitse vähintään yksi luokittelu.")
+
+        selections = [
+            ("genres", selected_genres),
+            ("languages", selected_languages),
+            ("formats", selected_formats)
+        ]
+
+        for table, selected_ids in selections:
+            if selected_ids:
+                placeholders = ",".join("?" for _ in selected_ids)
+                valid_ids = db.query(
+                    f"SELECT id FROM {table} WHERE id IN ({placeholders})",
+                    selected_ids
+                )
+
+                if len(valid_ids) != len(set(selected_ids)):
+                    return show_form("Valitse vain kelvollisia luokitteluvaihtoehtoja.")
+
+        # Päivitetään kirjan perustiedot
         db.execute(
             """
             UPDATE books
@@ -675,13 +775,34 @@ def edit_book(book_id):
             ]
         )
 
+        # Poistetaan vanhat luokittelut
+        db.execute("DELETE FROM book_genres WHERE book_id = ?", [book_id])
+        db.execute("DELETE FROM book_languages WHERE book_id = ?", [book_id])
+        db.execute("DELETE FROM book_formats WHERE book_id = ?", [book_id])
+
+        # Tallennetaan uudet luokittelut
+        for genre_id in selected_genres:
+            db.execute(
+                "INSERT INTO book_genres (book_id, genre_id) VALUES (?, ?)",
+                [book_id, genre_id]
+            )
+
+        for language_id in selected_languages:
+            db.execute(
+                "INSERT INTO book_languages (book_id, language_id) VALUES (?, ?)",
+                [book_id, language_id]
+            )
+
+        for format_id in selected_formats:
+            db.execute(
+                "INSERT INTO book_formats (book_id, format_id) VALUES (?, ?)",
+                [book_id, format_id]
+            )
+
         return redirect("/my_books")
 
-    return render_template(
-        "edit_book.html",
-        book=book[0],
-        conditions=conditions
-    )
+    return show_form()
+
 
 @app.route("/delete_book/<int:book_id>", methods=["POST"])
 def delete_book(book_id):

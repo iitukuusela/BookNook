@@ -1,0 +1,45 @@
+
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ user.username }} - BOOKNook</title>
+</head>
+<body>
+    <h1>Käyttäjän {{ user.username }} profiili</h1>
+
+    <h2>Tilastot</h2>
+
+    <p>Kirjoja yhteensä: {{ stats.total_books }}</p>
+    <p>Myynnissä: {{ stats.available_books or 0 }}</p>
+    <p>Myyty tai vaihdettu: {{ stats.sold_books or 0 }}</p>
+
+    <h2>Käyttäjän kirjat</h2>
+
+    {% if books %}
+        {% for book in books %}
+            <div>
+                <h3>{{ book.title }}</h3>
+                <p>Kirjailija: {{ book.author }}</p>
+                <p>Kuvaus: {{ book.description }}</p>
+                <p>Hinta: {{ "%.2f"|format(book.price) }} €</p>
+                <p>Kunto: {{ book.condition }}</p>
+                <p>Genret: {{ book.genres or "Ei määritelty" }}</p>
+                <p>Kielet: {{ book.languages or "Ei määritelty" }}</p>
+                <p>Formaatti: {{ book.formats or "Ei määritelty" }}</p>
+
+                {% if book.status == "available" %}
+                    <p>Tila: Myynnissä</p>
+                {% else %}
+                    <p>Tila: Myyty tai vaihdettu</p>
+                {% endif %}
+            </div>
+            <hr>
+        {% endfor %}
+    {% else %}
+        <p>Käyttäjällä ei ole vielä kirjoja.</p>
+    {% endif %}
+
+    <a href="/">Takaisin etusivulle</a>
+</body>
+</html>
