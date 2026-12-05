@@ -145,3 +145,67 @@ def get_user_by_login(username):
         [username]
     )
 
+def get_book_form_options():
+    return (
+        query("SELECT * FROM conditions"),
+        query("SELECT * FROM genres"),
+        query("SELECT * FROM languages"),
+        query("SELECT * FROM formats")
+    )
+
+
+def validate_condition(condition_id):
+    return query(
+        "SELECT id FROM conditions WHERE id = ?",
+        [condition_id]
+    )
+
+
+def validate_classification_ids(table, selected_ids):
+    placeholders = ",".join("?" for _ in selected_ids)
+
+    valid_ids = query(
+        f"SELECT id FROM {table} WHERE id IN ({placeholders})",
+        selected_ids
+    )
+
+    return len(valid_ids) == len(set(selected_ids))
+
+
+def create_book(user_id, title, author, description, price, condition_id):
+    execute(
+        """
+        INSERT INTO books
+        (user_id, title, author, description, price, condition_id)
+        VALUES (?, ?, ?, ?, ?, ?)
+        """,
+        [user_id, title, author, description, price, condition_id]
+    )
+
+    return last_insert_id()
+
+
+def add_book_classifications(book_id, genre_ids, language_ids, format_ids):
+    statements = []
+
+    for genre_id in genre_ids:
+        statements.append((
+            "INSERT INTO book_genres (book_id, genre_id) VALUES (?, ?)",
+            [book_id, genre_id]
+        ))
+
+    for language_id in language_ids:
+        statements.append((
+            "INSERT INTO book_languages (book_id, language_id) VALUES (?, ?)",
+            [book_id, language_id]
+        ))
+
+    for format_id in format_ids:
+        statements.append((
+            "INSERT INTO book_formats (book_id, format_id) VALUES (?, ?)",
+            [book_id, format_id]
+        ))
+
+    if statements:
+        execute_transaction(statements)
+        

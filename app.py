@@ -77,19 +77,12 @@ def register():
 
     return render_template("register.html")
 
-
-
-
-
 @app.route("/add_book", methods=["GET", "POST"])
 def add_book():
     if "user_id" not in session:
         return redirect("/login")
 
-    conditions = db.query("SELECT * FROM conditions")
-    genres = db.query("SELECT * FROM genres")
-    languages = db.query("SELECT * FROM languages")
-    formats = db.query("SELECT * FROM formats")
+    conditions, genres, languages, formats = db.get_book_form_options()
 
     def show_form(error=None):
         return render_template(
@@ -132,10 +125,7 @@ def add_book():
         if not 0 <= price < float("inf") or round(price, 2) != price:
             return show_form("Hinnan tulee olla vähintään 0 € ja sisältää enintään kaksi desimaalia.")
 
-        valid_condition = db.query(
-            "SELECT id FROM conditions WHERE id = ?",
-            [condition_id]
-        )
+        valid_condition = db.validate_condition(condition_id)
 
         if not valid_condition:
             return show_form("Valitse kelvollinen kuntoluokitus.")
@@ -150,51 +140,24 @@ def add_book():
         ]
 
         for table, selected_ids in selections:
-            if selected_ids:
-                placeholders = ",".join("?" for _ in selected_ids)
-                valid_ids = db.query(
-                    f"SELECT id FROM {table} WHERE id IN ({placeholders})",
-                    selected_ids
-                )
+            if selected_ids and not db.validate_classification_ids(table, selected_ids):
+                return show_form("Valitse vain kelvollisia luokitteluvaihtoehtoja.")
 
-                if len(valid_ids) != len(set(selected_ids)):
-                    return show_form("Valitse vain kelvollisia luokitteluvaihtoehtoja.")
-
-        db.execute(
-            """
-            INSERT INTO books
-            (user_id, title, author, description, price, condition_id)
-            VALUES (?, ?, ?, ?, ?, ?)
-            """,
-            [
-                session["user_id"],
-                title,
-                author,
-                description,
-                price,
-                condition_id
-            ]
+        book_id = db.create_book(
+            session["user_id"],
+            title,
+            author,
+            description,
+            price,
+            condition_id
         )
 
-        book_id = db.last_insert_id()
-
-        for genre_id in selected_genres:
-            db.execute(
-                "INSERT INTO book_genres (book_id, genre_id) VALUES (?, ?)",
-                [book_id, genre_id]
-            )
-
-        for language_id in selected_languages:
-            db.execute(
-                "INSERT INTO book_languages (book_id, language_id) VALUES (?, ?)",
-                [book_id, language_id]
-            )
-
-        for format_id in selected_formats:
-            db.execute(
-                "INSERT INTO book_formats (book_id, format_id) VALUES (?, ?)",
-                [book_id, format_id]
-            )
+        db.add_book_classifications(
+            book_id,
+            selected_genres,
+            selected_languages,
+            selected_formats
+        )
 
         return redirect("/")
 
