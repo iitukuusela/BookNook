@@ -29,41 +29,7 @@ def csrf_protect():
 
 @app.route("/")
 def index():
-    books = db.query(
-        """
-        SELECT books.id, books.user_id, books.title, books.author,
-               books.description, books.price,
-               conditions.name AS condition,
-               users.username,
-
-               (
-                   SELECT GROUP_CONCAT(genres.name, ', ')
-                   FROM book_genres
-                   JOIN genres ON book_genres.genre_id = genres.id
-                   WHERE book_genres.book_id = books.id
-               ) AS genres,
-
-               (
-                   SELECT GROUP_CONCAT(languages.name, ', ')
-                   FROM book_languages
-                   JOIN languages ON book_languages.language_id = languages.id
-                   WHERE book_languages.book_id = books.id
-               ) AS languages,
-
-               (
-                   SELECT GROUP_CONCAT(formats.name, ', ')
-                   FROM book_formats
-                   JOIN formats ON book_formats.format_id = formats.id
-                   WHERE book_formats.book_id = books.id
-               ) AS formats
-
-        FROM books
-        JOIN conditions ON books.condition_id = conditions.id
-        JOIN users ON books.user_id = users.id
-        WHERE books.status = 'available'
-        ORDER BY books.id DESC
-        """
-    )
+    books = db.get_available_books()
 
     return render_template("index.html", books=books)
 
