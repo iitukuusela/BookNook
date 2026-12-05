@@ -757,15 +757,11 @@ def login():
     if "user_id" in session:
         return redirect("/")
 
-
     if request.method == "POST":
         username = request.form["username"]
         password = request.form["password"]
 
-        user = db.query(
-            "SELECT * FROM users WHERE username = ?",
-            [username]
-        )
+        user = db.get_user_by_login(username)
 
         if user and check_password_hash(user[0]["password_hash"], password):
             session["user_id"] = user[0]["id"]
@@ -779,7 +775,6 @@ def login():
         )
 
     return render_template("login.html")
-
 
 @app.route("/logout", methods=["POST"])
 def logout():

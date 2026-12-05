@@ -139,3 +139,9 @@ def create_user(username, password_hash):
         [username, password_hash]
     )
 
+def get_user_by_login(username):
+    return query(
+        "SELECT * FROM users WHERE username = ?",
+        [username]
+    )
+
