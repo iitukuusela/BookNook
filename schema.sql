@@ -1,31 +1,32 @@
-CREATE TABLE users (
+
+CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE conditions (
+CREATE TABLE IF NOT EXISTS conditions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE
 );
 
-CREATE TABLE genres (
+CREATE TABLE IF NOT EXISTS genres (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE
 );
 
-CREATE TABLE languages (
+CREATE TABLE IF NOT EXISTS languages (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE
 );
 
-CREATE TABLE formats (
+CREATE TABLE IF NOT EXISTS formats (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE
 );
 
-CREATE TABLE books (
+CREATE TABLE IF NOT EXISTS books (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
     title TEXT NOT NULL,
@@ -34,39 +35,35 @@ CREATE TABLE books (
     price REAL NOT NULL,
     condition_id INTEGER NOT NULL,
     status TEXT NOT NULL DEFAULT 'available',
-
     FOREIGN KEY (user_id) REFERENCES users(id),
     FOREIGN KEY (condition_id) REFERENCES conditions(id)
 );
 
-CREATE TABLE book_genres (
+CREATE TABLE IF NOT EXISTS book_genres (
     book_id INTEGER NOT NULL,
     genre_id INTEGER NOT NULL,
-
     PRIMARY KEY (book_id, genre_id),
     FOREIGN KEY (book_id) REFERENCES books(id),
     FOREIGN KEY (genre_id) REFERENCES genres(id)
 );
 
-CREATE TABLE book_languages (
+CREATE TABLE IF NOT EXISTS book_languages (
     book_id INTEGER NOT NULL,
     language_id INTEGER NOT NULL,
-
     PRIMARY KEY (book_id, language_id),
     FOREIGN KEY (book_id) REFERENCES books(id),
     FOREIGN KEY (language_id) REFERENCES languages(id)
 );
 
-CREATE TABLE book_formats (
+CREATE TABLE IF NOT EXISTS book_formats (
     book_id INTEGER NOT NULL,
     format_id INTEGER NOT NULL,
-
     PRIMARY KEY (book_id, format_id),
     FOREIGN KEY (book_id) REFERENCES books(id),
     FOREIGN KEY (format_id) REFERENCES formats(id)
 );
 
-CREATE TABLE offers (
+CREATE TABLE IF NOT EXISTS offers (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     book_id INTEGER NOT NULL,
     user_id INTEGER NOT NULL,
@@ -75,11 +72,9 @@ CREATE TABLE offers (
     offered_book_id INTEGER,
     status TEXT NOT NULL DEFAULT 'pending',
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-
     FOREIGN KEY (book_id) REFERENCES books(id),
     FOREIGN KEY (user_id) REFERENCES users(id),
     FOREIGN KEY (offered_book_id) REFERENCES books(id),
-
     CHECK (offer_type IN ('purchase', 'exchange')),
     CHECK (status IN ('pending', 'accepted', 'rejected')),
     CHECK (

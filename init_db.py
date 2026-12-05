@@ -1,14 +1,17 @@
+
 import sqlite3
 
 connection = sqlite3.connect("database.db")
 
-tables = connection.execute("""
-    SELECT name
-    FROM sqlite_master
-    WHERE type = 'table'
-""").fetchall()
+try:
+    with open("schema.sql", "r", encoding="utf-8") as file:
+        connection.executescript(file.read())
 
-for table in tables:
-    print(table[0])
+    print("Tietokanta alustettu onnistuneesti!")
 
-connection.close()
+except sqlite3.Error as error:
+    connection.rollback()
+    print("Tietokannan alustaminen epäonnistui:", error)
+
+finally:
+    connection.close()

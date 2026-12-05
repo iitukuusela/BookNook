@@ -1,3 +1,4 @@
+
 import sqlite3
 
 connection = sqlite3.connect("database.db")
@@ -9,13 +10,18 @@ conditions = [
     ("Heikko",)
 ]
 
-connection.executemany(
-    "INSERT INTO conditions (name) VALUES (?)",
-    conditions
-)
+try:
+    connection.executemany(
+        "INSERT OR IGNORE INTO conditions (name) VALUES (?)",
+        conditions
+    )
 
-connection.commit()
-connection.close()
+    connection.commit()
+    print("Kuntoluokitukset lisätty tai ne olivat jo olemassa.")
 
-print("Kuntoluokitukset lisätty!")
+except sqlite3.Error as error:
+    connection.rollback()
+    print("Luokittelutietojen lisääminen epäonnistui:", error)
 
+finally:
+    connection.close()
