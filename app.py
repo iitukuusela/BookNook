@@ -1,5 +1,5 @@
 
-from flask import Flask, render_template, request, redirect, session, flash
+from flask import Flask, render_template, request, redirect, session, flash, abort
 from werkzeug.security import generate_password_hash, check_password_hash
 import db
 
@@ -76,12 +76,29 @@ def register():
 
 
 
+
 @app.route("/add_book", methods=["GET", "POST"])
 def add_book():
     if "user_id" not in session:
         return redirect("/login")
 
     conditions = db.query("SELECT * FROM conditions")
+    genres = db.query("SELECT * FROM genres")
+    languages = db.query("SELECT * FROM languages")
+    formats = db.query("SELECT * FROM formats")
+
+    def show_form(error=None):
+        return render_template(
+            "add_book.html",
+            conditions=conditions,
+            genres=genres,
+            languages=languages,
+            formats=formats,
+            selected_genres=request.form.getlist("genres"),
+            selected_languages=request.form.getlist("languages"),
+            selected_formats=request.form.getlist("formats"),
+            error=error
+        )
 
     if request.method == "POST":
         title = request.form.get("title", "").strip()
@@ -90,42 +107,26 @@ def add_book():
         price = request.form.get("price", "").strip()
         condition_id = request.form.get("condition_id", "")
 
+        selected_genres = request.form.getlist("genres")
+        selected_languages = request.form.getlist("languages")
+        selected_formats = request.form.getlist("formats")
+
         if not title or len(title) > 100:
-            return render_template(
-                "add_book.html",
-                conditions=conditions,
-                error="Otsikko ei saa olla tyhjä tai yli 100 merkkiä pitkä."
-            )
+            return show_form("Otsikko ei saa olla tyhjä tai yli 100 merkkiä pitkä.")
 
         if not author or len(author) > 100:
-            return render_template(
-                "add_book.html",
-                conditions=conditions,
-                error="Kirjailijan nimi ei saa olla tyhjä tai yli 100 merkkiä pitkä."
-            )
+            return show_form("Kirjailijan nimi ei saa olla tyhjä tai yli 100 merkkiä pitkä.")
 
         if len(description) > 1000:
-            return render_template(
-                "add_book.html",
-                conditions=conditions,
-                error="Kuvaus saa olla enintään 1000 merkkiä pitkä."
-            )
+            return show_form("Kuvaus saa olla enintään 1000 merkkiä pitkä.")
 
         try:
             price = float(price)
         except ValueError:
-            return render_template(
-                "add_book.html",
-                conditions=conditions,
-                error="Anna hinnaksi kelvollinen numero."
-            )
+            return show_form("Anna hinnaksi kelvollinen numero.")
 
         if not 0 <= price < float("inf") or round(price, 2) != price:
-            return render_template(
-                "add_book.html",
-                conditions=conditions,
-                error="Hinnan tulee olla vähintään 0 € ja sisältää enintään kaksi desimaalia."
-            )
+            return show_form("Hinnan tulee olla vähintään 0 € ja sisältää enintään kaksi desimaalia.")
 
         valid_condition = db.query(
             "SELECT id FROM conditions WHERE id = ?",
@@ -133,11 +134,27 @@ def add_book():
         )
 
         if not valid_condition:
-            return render_template(
-                "add_book.html",
-                conditions=conditions,
-                error="Valitse kelvollinen kuntoluokitus."
-            )
+            return show_form("Valitse kelvollinen kuntoluokitus.")
+
+        if not selected_genres and not selected_languages and not selected_formats:
+            return show_form("Valitse vähintään yksi luokittelu.")
+
+        selections = [
+            ("genres", selected_genres),
+            ("languages", selected_languages),
+            ("formats", selected_formats)
+        ]
+
+        for table, selected_ids in selections:
+            if selected_ids:
+                placeholders = ",".join("?" for _ in selected_ids)
+                valid_ids = db.query(
+                    f"SELECT id FROM {table} WHERE id IN ({placeholders})",
+                    selected_ids
+                )
+
+                if len(valid_ids) != len(set(selected_ids)):
+                    return show_form("Valitse vain kelvollisia luokitteluvaihtoehtoja.")
 
         db.execute(
             """
@@ -155,9 +172,30 @@ def add_book():
             ]
         )
 
+        book_id = db.last_insert_id()
+
+        for genre_id in selected_genres:
+            db.execute(
+                "INSERT INTO book_genres (book_id, genre_id) VALUES (?, ?)",
+                [book_id, genre_id]
+            )
+
+        for language_id in selected_languages:
+            db.execute(
+                "INSERT INTO book_languages (book_id, language_id) VALUES (?, ?)",
+                [book_id, language_id]
+            )
+
+        for format_id in selected_formats:
+            db.execute(
+                "INSERT INTO book_formats (book_id, format_id) VALUES (?, ?)",
+                [book_id, format_id]
+            )
+
         return redirect("/")
 
-    return render_template("add_book.html", conditions=conditions)
+    return show_form()
+
 
 
 
@@ -314,6 +352,57 @@ def my_books():
 
     return render_template("my_books.html", books=books)
 
+
+@app.route("/user/<int:user_id>")
+def user_profile(user_id):
+    user = db.query(
+        "SELECT id, username, created_at FROM users WHERE id = ?",
+        [user_id]
+    )
+
+    if not user:
+        abort(404)
+
+    stats = db.query(
+        """
+        SELECT
+            COUNT(*) AS total_books,
+            SUM(CASE WHEN status = 'available' THEN 1 ELSE 0 END)
+                AS available_books,
+            SUM(CASE WHEN status = 'sold' THEN 1 ELSE 0 END)
+                AS sold_books
+        FROM books
+        WHERE user_id = ?
+        """,
+        [user_id]
+    )
+
+    books = db.query(
+        """
+        SELECT
+            books.id,
+            books.title,
+            books.author,
+            books.description,
+            books.price,
+            books.status,
+            conditions.name AS condition
+        FROM books
+        JOIN conditions ON books.condition_id = conditions.id
+        WHERE books.user_id = ?
+        ORDER BY books.id DESC
+        """,
+        [user_id]
+    )
+
+    return render_template(
+        "user_profile.html",
+        user=user[0],
+        stats=stats[0],
+        books=books
+    )
+
+
 @app.route("/offers")
 def offers():
     if "user_id" not in session:
@@ -374,6 +463,7 @@ def my_offers():
 
 
 
+
 @app.route("/update_offer/<int:offer_id>", methods=["POST"])
 def update_offer(offer_id):
     if "user_id" not in session:
@@ -386,7 +476,12 @@ def update_offer(offer_id):
 
     offer = db.query(
         """
-        SELECT offers.id, offers.book_id, offers.offer_type
+        SELECT
+            offers.id,
+            offers.book_id,
+            offers.user_id,
+            offers.offer_type,
+            offers.offered_book_id
         FROM offers
         JOIN books ON offers.book_id = books.id
         WHERE offers.id = ?
@@ -400,21 +495,28 @@ def update_offer(offer_id):
         return "Tarjousta ei löytynyt."
 
     book_id = offer[0]["book_id"]
+    buyer_id = offer[0]["user_id"]
     offer_type = offer[0]["offer_type"]
+    offered_book_id = offer[0]["offered_book_id"]
 
-    if action == "accept":
+    if action == "reject":
         db.execute(
-            "UPDATE offers SET status = 'accepted' WHERE id = ?",
+            "UPDATE offers SET status = 'rejected' WHERE id = ?",
             [offer_id]
         )
+        return redirect("/offers")
 
-        if offer_type == "purchase":
-            db.execute(
+    if offer_type == "purchase":
+        db.execute_transaction([
+            (
+                "UPDATE offers SET status = 'accepted' WHERE id = ?",
+                [offer_id]
+            ),
+            (
                 "UPDATE books SET status = 'sold' WHERE id = ?",
                 [book_id]
-            )
-
-            db.execute(
+            ),
+            (
                 """
                 UPDATE offers
                 SET status = 'rejected'
@@ -424,12 +526,55 @@ def update_offer(offer_id):
                 """,
                 [book_id, offer_id]
             )
+        ])
 
-    else:
-        db.execute(
-            "UPDATE offers SET status = 'rejected' WHERE id = ?",
-            [offer_id]
+    elif offer_type == "exchange":
+        offered_book = db.query(
+            """
+            SELECT id FROM books
+            WHERE id = ?
+            AND user_id = ?
+            AND status = 'available'
+            """,
+            [offered_book_id, buyer_id]
         )
+
+        if not offered_book:
+            return "Vaihdossa tarjottu kirja ei ole enää saatavilla."
+
+        db.execute_transaction([
+            (
+                "UPDATE books SET user_id = ?, status = 'sold' WHERE id = ?",
+                [buyer_id, book_id]
+            ),
+            (
+                "UPDATE books SET user_id = ?, status = 'sold' WHERE id = ?",
+                [session["user_id"], offered_book_id]
+            ),
+            (
+                "UPDATE offers SET status = 'accepted' WHERE id = ?",
+                [offer_id]
+            ),
+            (
+                """
+                UPDATE offers
+                SET status = 'rejected'
+                WHERE book_id = ?
+                AND id != ?
+                AND status = 'pending'
+                """,
+                [book_id, offer_id]
+            ),
+            (
+                """
+                UPDATE offers
+                SET status = 'rejected'
+                WHERE book_id = ?
+                AND status = 'pending'
+                """,
+                [offered_book_id]
+            )
+        ])
 
     return redirect("/offers")
 

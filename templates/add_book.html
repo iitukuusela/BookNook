@@ -9,6 +9,7 @@
     {% if error %}
         <p>{{ error }}</p>
     {% endif %}
+
     <h1>Lisää kirja myyntiin</h1>
 
     <form method="POST">
@@ -36,6 +37,31 @@
         </select>
         <br><br>
 
+        <h3>Genret</h3>
+        {% for genre in genres %}
+            <input type="checkbox" name="genres" value="{{ genre.id }}"
+                {% if genre.id|string in selected_genres %}checked{% endif %}>
+            {{ genre.name }}
+            <br>
+        {% endfor %}
+
+        <h3>Kielet</h3>
+        {% for language in languages %}
+            <input type="checkbox" name="languages" value="{{ language.id }}"
+                {% if language.id|string in selected_languages %}checked{% endif %}>
+            {{ language.name }}
+            <br>
+        {% endfor %}
+
+        <h3>Formaatti</h3>
+        {% for format in formats %}
+            <input type="checkbox" name="formats" value="{{ format.id }}"
+                {% if format.id|string in selected_formats %}checked{% endif %}>
+            {{ format.name }}
+            <br>
+        {% endfor %}
+
+        <br>
         <button type="submit">Lisää kirja</button>
     </form>
 
