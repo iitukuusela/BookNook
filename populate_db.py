@@ -10,14 +10,55 @@ conditions = [
     ("Heikko",)
 ]
 
+genres = [
+    ("Fantasia",),
+    ("Romantiikka",),
+    ("Jännitys",),
+    ("Dekkarit",),
+    ("Scifi",),
+    ("Tietokirjat",),
+    ("Elämäkerrat",),
+    ("Lastenkirjat",)
+]
+
+languages = [
+    ("Suomi",),
+    ("Englanti",),
+    ("Ruotsi",),
+    ("Saksa",),
+    ("Ranska",)
+]
+
+formats = [
+    ("Kovakantinen",),
+    ("Pokkari",),
+    ("E-kirja",),
+    ("Äänikirja",)
+]
+
 try:
     connection.executemany(
         "INSERT OR IGNORE INTO conditions (name) VALUES (?)",
         conditions
     )
 
+    connection.executemany(
+        "INSERT OR IGNORE INTO genres (name) VALUES (?)",
+        genres
+    )
+
+    connection.executemany(
+        "INSERT OR IGNORE INTO languages (name) VALUES (?)",
+        languages
+    )
+
+    connection.executemany(
+        "INSERT OR IGNORE INTO formats (name) VALUES (?)",
+        formats
+    )
+
     connection.commit()
-    print("Kuntoluokitukset lisätty tai ne olivat jo olemassa.")
+    print("Luokittelutiedot lisätty tai ne olivat jo olemassa.")
 
 except sqlite3.Error as error:
     connection.rollback()
@@ -25,3 +66,4 @@ except sqlite3.Error as error:
 
 finally:
     connection.close()
+
