@@ -11,8 +11,8 @@
             <p>{{ message }}</p>
         {% endfor %}
     {% endwith %}
-    <h1>Welcome to BOOKNook!</h1>
-    <p>Buy, sell and trade books.</p>
+    <h1>BOOKNook</h1>
+    <p>Parempi paikka luetuille kirjoille.</p>
 
     {% if session.get("user_id") %}
         <h2>Hei, {{ session.get("username") }}!</h2>
@@ -20,6 +20,10 @@
         <a href="/add_book">Lisää uusi kirja</a>
         <br><br>
         <a href="/my_books">Omat kirjani</a>
+        <br><br>
+        <a href="/offers">Saapuneet tarjoukset</a>
+        <br><br>
+        <a href="/my_offers">Omat tekemäni tarjoukset</a>  
         <br><br>
         <a href="/logout">Kirjaudu ulos</a>
 
@@ -45,7 +49,10 @@
                 <p>Kuvaus: {{ book.description }}</p>
                 <p>Hinta: {{ "%.2f"|format(book.price) }} €</p>
                 <p>Kunto: {{ book.condition }}</p>
-                <p>Myyjä: {{ book.username }}</p>
+                <p>
+                    Myyjä:
+                    <a href="/user/{{ book.user_id }}">{{ book.username }}</a>
+                </p>
 
                 {% if session.get("user_id") == book.user_id %}
                     <a href="/edit_book/{{ book.id }}">Muokkaa</a>
