@@ -59,10 +59,7 @@ def register():
                 error="Salasanan tulee olla vähintään 8 merkkiä pitkä."
             )
 
-        existing_user = db.query(
-            "SELECT id FROM users WHERE username = ?",
-            [username]
-        )
+        existing_user = db.get_user_by_username(username)
 
         if existing_user:
             return render_template(
@@ -72,16 +69,14 @@ def register():
 
         password_hash = generate_password_hash(password)
 
-        db.execute(
-            "INSERT INTO users (username, password_hash) VALUES (?, ?)",
-            [username, password_hash]
-        )
+        db.create_user(username, password_hash)
 
         flash("Rekisteröityminen onnistui! Voit nyt kirjautua sisään.")
 
         return redirect("/")
 
     return render_template("register.html")
+
 
 
 

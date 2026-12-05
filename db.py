@@ -126,5 +126,16 @@ def search_books(search):
         """,
         ["%" + search + "%", "%" + search + "%"]
     )
+def get_user_by_username(username):
+    return query(
+        "SELECT id FROM users WHERE username = ?",
+        [username]
+    )
 
+
+def create_user(username, password_hash):
+    execute(
+        "INSERT INTO users (username, password_hash) VALUES (?, ?)",
+        [username, password_hash]
+    )
 
