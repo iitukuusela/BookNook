@@ -24,6 +24,7 @@
 
 
                 <form method="POST" action="/delete_book/{{ book.id }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <button type="submit">Poista kirja</button>
                 </form>
 

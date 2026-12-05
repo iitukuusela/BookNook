@@ -25,7 +25,10 @@
         <br><br>
         <a href="/my_offers">Omat tekemäni tarjoukset</a>  
         <br><br>
-        <a href="/logout">Kirjaudu ulos</a>
+        <form method="POST" action="/logout">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit">Kirjaudu ulos</button>
+        </form>
 
     {% else %}
         <p>Tervetuloa tutustumaan BOOKNookiin!</p>
@@ -61,7 +64,8 @@
                     <a href="/edit_book/{{ book.id }}">Muokkaa</a>
 
                     <form method="POST"
-                          action="/delete_book/{{ book.id }}">
+                        action="/delete_book/{{ book.id }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                         <button type="submit">Poista kirja</button>
                     </form>
                 {% endif %}

@@ -18,6 +18,7 @@
     {% endif %}
 
     <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <label for="offer_type">Tarjouksen tyyppi:</label>
         <select name="offer_type" id="offer_type" required>
             <option value="purchase">Ostotarjous</option>

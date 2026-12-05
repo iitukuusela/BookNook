@@ -35,6 +35,7 @@
 
                 {% if offer.status == "pending" %}
                     <form method="POST" action="/update_offer/{{ offer.id }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                         <button type="submit" name="action" value="accept">
                             Hyväksy tarjous
                         </button>

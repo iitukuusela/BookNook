@@ -11,6 +11,7 @@
     {% endif %}
 
     <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <label for="username">Käyttäjätunnus:</label>
         <input type="text" id="username" name="username" required>
 

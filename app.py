@@ -2,9 +2,28 @@
 from flask import Flask, render_template, request, redirect, session, flash, abort
 from werkzeug.security import generate_password_hash, check_password_hash
 import db
+import secrets
 
 app = Flask(__name__)
 app.secret_key = "booknook-secret-key"
+
+
+
+@app.context_processor
+def inject_csrf_token():
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_hex(16)
+
+    return {"csrf_token": session["csrf_token"]}
+
+@app.before_request
+def csrf_protect():
+    if request.method == "POST":
+        token = session.get("csrf_token")
+        submitted_token = request.form.get("csrf_token")
+
+        if not token or not submitted_token or not secrets.compare_digest(token, submitted_token):
+            abort(403)
 
 
 
@@ -846,7 +865,7 @@ def login():
     return render_template("login.html")
 
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 def logout():
     session.clear()
     return redirect("/")
