@@ -177,15 +177,7 @@ def make_offer(book_id):
     if "user_id" not in session:
         return redirect("/login")
 
-    book = db.query(
-        """
-        SELECT books.*, users.username
-        FROM books
-        JOIN users ON books.user_id = users.id
-        WHERE books.id = ? AND books.status = 'available'
-        """,
-        [book_id]
-    )
+    book = db.get_book_for_offer(book_id)
 
     if not book:
         return "Kirjaa ei löytynyt."
@@ -193,14 +185,7 @@ def make_offer(book_id):
     if book[0]["user_id"] == session["user_id"]:
         return "Et voi tehdä tarjousta omasta kirjastasi."
 
-    own_books = db.query(
-        """
-        SELECT id, title, author
-        FROM books
-        WHERE user_id = ? AND status = 'available'
-        """,
-        [session["user_id"]]
-    )
+    own_books = db.get_user_available_books(session["user_id"])
 
     if request.method == "POST":
         offer_type = request.form.get("offer_type")
@@ -221,22 +206,16 @@ def make_offer(book_id):
                     error="Anna kelvollinen tarjoushinta."
                 )
 
-            db.execute(
-                """
-                INSERT INTO offers
-                (book_id, user_id, offer_type, offered_price)
-                VALUES (?, ?, 'purchase', ?)
-                """,
-                [book_id, session["user_id"], offered_price]
+            db.create_purchase_offer(
+                book_id,
+                session["user_id"],
+                offered_price
             )
 
         elif offer_type == "exchange":
-            valid_book = db.query(
-                """
-                SELECT id FROM books
-                WHERE id = ? AND user_id = ? AND status = 'available'
-                """,
-                [offered_book_id, session["user_id"]]
+            valid_book = db.validate_exchange_book(
+                offered_book_id,
+                session["user_id"]
             )
 
             if not valid_book:
@@ -247,13 +226,10 @@ def make_offer(book_id):
                     error="Valitse oma myynnissä oleva kirjasi vaihtoon."
                 )
 
-            db.execute(
-                """
-                INSERT INTO offers
-                (book_id, user_id, offer_type, offered_book_id)
-                VALUES (?, ?, 'exchange', ?)
-                """,
-                [book_id, session["user_id"], offered_book_id]
+            db.create_exchange_offer(
+                book_id,
+                session["user_id"],
+                offered_book_id
             )
 
         else:

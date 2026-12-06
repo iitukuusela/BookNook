@@ -317,3 +317,57 @@ def get_user_books(user_id):
         """,
         [user_id]
     )
+
+def get_book_for_offer(book_id):
+    return query(
+        """
+        SELECT books.*, users.username
+        FROM books
+        JOIN users ON books.user_id = users.id
+        WHERE books.id = ? AND books.status = 'available'
+        """,
+        [book_id]
+    )
+
+
+def get_user_available_books(user_id):
+    return query(
+        """
+        SELECT id, title, author
+        FROM books
+        WHERE user_id = ? AND status = 'available'
+        """,
+        [user_id]
+    )
+
+
+def validate_exchange_book(book_id, user_id):
+    return query(
+        """
+        SELECT id FROM books
+        WHERE id = ? AND user_id = ? AND status = 'available'
+        """,
+        [book_id, user_id]
+    )
+
+
+def create_purchase_offer(book_id, user_id, offered_price):
+    execute(
+        """
+        INSERT INTO offers
+        (book_id, user_id, offer_type, offered_price)
+        VALUES (?, ?, 'purchase', ?)
+        """,
+        [book_id, user_id, offered_price]
+    )
+
+
+def create_exchange_offer(book_id, user_id, offered_book_id):
+    execute(
+        """
+        INSERT INTO offers
+        (book_id, user_id, offer_type, offered_book_id)
+        VALUES (?, ?, 'exchange', ?)
+        """,
+        [book_id, user_id, offered_book_id]
+    )
