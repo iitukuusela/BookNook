@@ -271,32 +271,9 @@ def my_offers():
     if "user_id" not in session:
         return redirect("/login")
 
-    offers = db.query(
-        """
-        SELECT
-            offers.id,
-            offers.offer_type,
-            offers.offered_price,
-            offers.status,
-            offers.created_at,
-            books.title AS book_title,
-            users.username AS seller_username,
-            offered_books.title AS offered_book_title
-        FROM offers
-        JOIN books ON offers.book_id = books.id
-        JOIN users ON books.user_id = users.id
-        LEFT JOIN books AS offered_books
-            ON offers.offered_book_id = offered_books.id
-        WHERE offers.user_id = ?
-        ORDER BY offers.created_at DESC
-        """,
-        [session["user_id"]]
-    )
+    offers = db.get_sent_offers(session["user_id"])
 
     return render_template("my_offers.html", offers=offers)
-
-
-
 
 @app.route("/update_offer/<int:offer_id>", methods=["POST"])
 def update_offer(offer_id):
@@ -308,22 +285,7 @@ def update_offer(offer_id):
     if action not in ["accept", "reject"]:
         return "Virheellinen toiminto."
 
-    offer = db.query(
-        """
-        SELECT
-            offers.id,
-            offers.book_id,
-            offers.user_id,
-            offers.offer_type,
-            offers.offered_book_id
-        FROM offers
-        JOIN books ON offers.book_id = books.id
-        WHERE offers.id = ?
-        AND books.user_id = ?
-        AND offers.status = 'pending'
-        """,
-        [offer_id, session["user_id"]]
-    )
+    offer = db.get_pending_offer(offer_id, session["user_id"])
 
     if not offer:
         return "Tarjousta ei löytynyt."
@@ -334,81 +296,28 @@ def update_offer(offer_id):
     offered_book_id = offer[0]["offered_book_id"]
 
     if action == "reject":
-        db.execute(
-            "UPDATE offers SET status = 'rejected' WHERE id = ?",
-            [offer_id]
-        )
+        db.reject_offer(offer_id)
         return redirect("/offers")
 
     if offer_type == "purchase":
-        db.execute_transaction([
-            (
-                "UPDATE offers SET status = 'accepted' WHERE id = ?",
-                [offer_id]
-            ),
-            (
-                "UPDATE books SET status = 'sold' WHERE id = ?",
-                [book_id]
-            ),
-            (
-                """
-                UPDATE offers
-                SET status = 'rejected'
-                WHERE book_id = ?
-                AND id != ?
-                AND status = 'pending'
-                """,
-                [book_id, offer_id]
-            )
-        ])
+        db.accept_purchase_offer(offer_id, book_id)
 
     elif offer_type == "exchange":
-        offered_book = db.query(
-            """
-            SELECT id FROM books
-            WHERE id = ?
-            AND user_id = ?
-            AND status = 'available'
-            """,
-            [offered_book_id, buyer_id]
+        offered_book = db.validate_offered_book(
+            offered_book_id,
+            buyer_id
         )
 
         if not offered_book:
             return "Vaihdossa tarjottu kirja ei ole enää saatavilla."
 
-        db.execute_transaction([
-            (
-                "UPDATE books SET user_id = ?, status = 'sold' WHERE id = ?",
-                [buyer_id, book_id]
-            ),
-            (
-                "UPDATE books SET user_id = ?, status = 'sold' WHERE id = ?",
-                [session["user_id"], offered_book_id]
-            ),
-            (
-                "UPDATE offers SET status = 'accepted' WHERE id = ?",
-                [offer_id]
-            ),
-            (
-                """
-                UPDATE offers
-                SET status = 'rejected'
-                WHERE book_id = ?
-                AND id != ?
-                AND status = 'pending'
-                """,
-                [book_id, offer_id]
-            ),
-            (
-                """
-                UPDATE offers
-                SET status = 'rejected'
-                WHERE book_id = ?
-                AND status = 'pending'
-                """,
-                [offered_book_id]
-            )
-        ])
+        db.accept_exchange_offer(
+            offer_id,
+            book_id,
+            buyer_id,
+            session["user_id"],
+            offered_book_id
+        )
 
     return redirect("/offers")
 

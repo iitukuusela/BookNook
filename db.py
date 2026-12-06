@@ -416,3 +416,107 @@ def get_sent_offers(user_id):
         """,
         [user_id]
     )
+
+def get_pending_offer(offer_id, user_id):
+    return query(
+        """
+        SELECT
+            offers.id,
+            offers.book_id,
+            offers.user_id,
+            offers.offer_type,
+            offers.offered_book_id
+        FROM offers
+        JOIN books ON offers.book_id = books.id
+        WHERE offers.id = ?
+        AND books.user_id = ?
+        AND offers.status = 'pending'
+        """,
+        [offer_id, user_id]
+    )
+
+
+def reject_offer(offer_id):
+    execute(
+        "UPDATE offers SET status = 'rejected' WHERE id = ?",
+        [offer_id]
+    )
+
+
+def validate_offered_book(book_id, user_id):
+    return query(
+        """
+        SELECT id FROM books
+        WHERE id = ?
+        AND user_id = ?
+        AND status = 'available'
+        """,
+        [book_id, user_id]
+    )
+
+
+def accept_purchase_offer(offer_id, book_id):
+    execute_transaction([
+        (
+            "UPDATE offers SET status = 'accepted' WHERE id = ?",
+            [offer_id]
+        ),
+        (
+            "UPDATE books SET status = 'sold' WHERE id = ?",
+            [book_id]
+        ),
+        (
+            """
+            UPDATE offers
+            SET status = 'rejected'
+            WHERE book_id = ?
+            AND id != ?
+            AND status = 'pending'
+            """,
+            [book_id, offer_id]
+        )
+    ])
+
+
+def accept_exchange_offer(
+    offer_id,
+    book_id,
+    buyer_id,
+    seller_id,
+    offered_book_id
+):
+    execute_transaction([
+        (
+            "UPDATE books SET user_id = ?, status = 'sold' WHERE id = ?",
+            [buyer_id, book_id]
+        ),
+        (
+            "UPDATE books SET user_id = ?, status = 'sold' WHERE id = ?",
+            [seller_id, offered_book_id]
+        ),
+        (
+            "UPDATE offers SET status = 'accepted' WHERE id = ?",
+            [offer_id]
+        ),
+        (
+            """
+            UPDATE offers
+            SET status = 'rejected'
+            WHERE book_id = ?
+            AND id != ?
+            AND status = 'pending'
+            """,
+            [book_id, offer_id]
+        ),
+        (
+            """
+            UPDATE offers
+            SET status = 'rejected'
+            WHERE book_id = ?
+            AND status = 'pending'
+            """,
+            [offered_book_id]
+        )
+    ])
+
+    
