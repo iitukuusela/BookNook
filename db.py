@@ -518,5 +518,11 @@ def accept_exchange_offer(
             [offered_book_id]
         )
     ])
-
     
+def delete_user_book(book_id, user_id):
+    execute(
+        "DELETE FROM books WHERE id = ? AND user_id = ?",
+        [book_id, user_id]
+    )
+
+

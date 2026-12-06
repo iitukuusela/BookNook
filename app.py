@@ -425,10 +425,7 @@ def delete_book(book_id):
     if "user_id" not in session:
         return redirect("/login")
 
-    db.execute(
-        "DELETE FROM books WHERE id = ? AND user_id = ?",
-        [book_id, session["user_id"]]
-    )
+    db.delete_user_book(book_id, session["user_id"])
 
     return redirect("/my_books")
 
