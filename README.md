@@ -1,70 +1,105 @@
 # BOOKNook
 
-## Sovelluksen kuvaus
+BOOKNook on Flaskilla ja SQLite-tietokannalla toteutettu kirjojen verkkomarkkinapaikka. Sovelluksessa käyttäjät voivat lisätä kirjoja myyntiin, selata muiden käyttäjien kirjoja sekä tehdä osto- ja vaihtotarjouksia.
 
-BOOKNook on käytettyjen kirjojen osto-, myynti- ja vaihtopalvelu. Sovelluksen avulla käyttäjä voi lisätä omia kirjojaan myyntiin, selata muiden käyttäjien ilmoituksia tai tehdä kirjoista osto- ja vaihtotarjouksia.
+## Ominaisuudet
 
-## Toteutetut ominaisuudet
+- Käyttäjätilin luominen ja kirjautuminen
+- Salasanojen turvallinen tallentaminen tiivisteinä
+- Kirjojen lisääminen, muokkaaminen ja poistaminen
+- Kirjojen selaaminen ja hakeminen nimen tai kirjailijan perusteella
+- Kirjojen luokittelu genren, kielen, formaatin ja kunnon mukaan
+- Ostotarjousten tekeminen ja käsitteleminen
+- Kirjojen vaihtotarjousten tekeminen ja käsitteleminen
+- Saapuvien ja lähetettyjen tarjousten tarkastelu
+- Käyttäjäprofiilit ja käyttäjien kirjat
+- Profiilisivujen tilastot kirjojen määrästä
+- CSRF-suojaus lomakkeiden POST-pyynnöille
 
-- Käyttäjätilin luominen, sisäänkirjautuminen ja uloskirjautuminen.
-- Myynnissä olevien kirjojen selaaminen.
-- Kirjojen hakeminen nimen tai kirjailijan perusteella.
-- Omien kirjojen lisääminen, muokkaaminen ja poistaminen.
-- Omien kirjojen tarkastelu.
-- Muiden käyttäjien tekemien tarjousten tarkastelu.
-- Osto- ja vaihtotarjousten tekeminen muiden käyttäjien kirjoista.
-- Saapuvien tarjousten hyväksyminen ja hylkääminen.
-- Hyväksytyn ostotarjouksen yhteydessä kirjan merkitseminen myydyksi ja muiden      odottavien tarjousten hylkääminen.
-- Hyväksytyn vaihtotarjouksen yhteydessä kirjojen omistajien vaihtaminen.
-- Tarjousten tilojen näyttäminen suomeksi.
+## Käytetyt teknologiat
 
-## Sovelluksen asentaminen ja käynnistäminen
+- Python
+- Flask
+- SQLite
+- HTML
+- SQL
 
-1. Kloonaa GitHub-repositorio:
+## Asennus ja käynnistäminen
 
+1. Kloonaa projektin GitHub-repositorio:
+
+   ```bash
    git clone https://github.com/iitukuusela/BookNook.git
+   ```
+
+2. Siirry projektikansioon:
+
+   ```bash
    cd BookNook
-  
-2. Luo virtuaaliympäristö:
+   ```
 
+3. Luo virtuaaliympäristö:
+
+   ```bash
    python3 -m venv venv
+   ```
 
-3. Aktivoi virtuaaliympäristö:
+4. Aktivoi virtuaaliympäristö:
 
+   macOS ja Linux:
+
+   ```bash
    source venv/bin/activate
+   ```
 
-4. Asenna tarvittavat riippuvuudet:
+5. Asenna riippuvuudet:
 
+   ```bash
    pip install -r requirements.txt
+   ```
 
+6. Luo tietokanta:
 
-5. Alusta tietokanta:
-
+   ```bash
    python init_db.py
+   ```
 
-6. Lisää tietokantaan alkuperäiset luokittelutiedot:
+7. Lisää tietokannan valmiit luokitteluvaihtoehdot:
 
-   python populate_db.py
+   ```bash
+   python populate_db.py tai sqlite3 database.db < schema.sql
+   ```
 
-7. Käynnistä sovellus:
+8. Käynnistä sovellus:
 
+   ```bash
    python app.py
+   ```
 
-8. Avaa sovellus selaimessa:
+9. Avaa sovellus selaimessa:
 
    http://127.0.0.1:5001
 
-## Sovelluksen testaaminen
+## Tietokanta
 
-Sovelluksen testaamiseen kannattaa luoda kaksi käyttäjätiliä.
+Tietokanta käyttää SQLitea. Tietokannan rakenne määritellään `schema.sql`-tiedostossa, ja `init_db.py` luo tietokannan sen perusteella.
 
-1. Rekisteröidy kahdella eri käyttäjätunnuksella.
-2. Kirjaudu sisään ja lisää molemmilla käyttäjillä kirjoja myyntiin.
-3. Selaa myynnissä olevia kirjoja ja testaa hakutoimintoa.
-4. Testaa omien kirjojen muokkaamista ja poistamista.
-5. Kirjaudu toisella käyttäjällä ja tee ostotarjous tai vaihtotarjous toisen käyttäjän kirjasta.
-6. Kirjaudu kirjan myyjänä ja tarkastele saapuneita tarjouksia.
-7. Hyväksy tai hylkää tarjous.
-8. Tarkista, että tarjouksen tila päivittyy oikein.
-9. Testaa hyväksyttyä vaihtotarjousta ja tarkista, että molempien kirjojen omistajat vaihtuvat.
+`populate_db.py` lisää tietokantaan valmiita vaihtoehtoja, kuten genrejä, kieliä, formaatteja ja kuntoluokituksia.
 
+Tietokantatiedosto `database.db` luodaan paikallisesti eikä sitä tarvitse lisätä GitHub-repositorioon.
+
+## Projektin rakenne
+
+- `app.py` – Flask-reitit ja sovelluksen toiminnallisuus
+- `db.py` – tietokantakyselyt ja tietokantatoiminnot
+- `schema.sql` – tietokannan taulujen rakenteet
+- `init_db.py` – tietokannan alustaminen
+- `populate_db.py` – valmiiden luokitteluvaihtoehtojen lisääminen
+- `templates/` – sovelluksen HTML-sivut
+- `requirements.txt` – sovelluksen Python-riippuvuudet
+
+## Käyttö
+
+Sovelluksessa käyttäjä voi rekisteröityä ja kirjautua sisään. Kirjautunut käyttäjä voi lisätä kirjoja myyntiin, muokata omia kirjojaan ja tarkastella profiilisivuja.
+
+Muut käyttäjät voivat etsiä kirjoja ja tehdä niistä ostotarjouksia tai vaihtotarjouksia. Kirjan omistaja voi hyväksyä tai hylätä saamansa tarjoukset.
