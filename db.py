@@ -371,3 +371,26 @@ def create_exchange_offer(book_id, user_id, offered_book_id):
         """,
         [book_id, user_id, offered_book_id]
     )
+
+def get_received_offers(user_id):
+    return query(
+        """
+        SELECT
+            offers.id,
+            offers.offer_type,
+            offers.offered_price,
+            offers.status,
+            offers.created_at,
+            books.title AS book_title,
+            users.username AS offer_username,
+            offered_books.title AS offered_book_title
+        FROM offers
+        JOIN books ON offers.book_id = books.id
+        JOIN users ON offers.user_id = users.id
+        LEFT JOIN books AS offered_books
+            ON offers.offered_book_id = offered_books.id
+        WHERE books.user_id = ?
+        ORDER BY offers.created_at DESC
+        """,
+        [user_id]
+    )

@@ -257,33 +257,12 @@ def my_books():
 
     return render_template("my_books.html", books=books)
 
-
 @app.route("/offers")
 def offers():
     if "user_id" not in session:
         return redirect("/login")
 
-    offers = db.query(
-        """
-        SELECT
-            offers.id,
-            offers.offer_type,
-            offers.offered_price,
-            offers.status,
-            offers.created_at,
-            books.title AS book_title,
-            users.username AS offer_username,
-            offered_books.title AS offered_book_title
-        FROM offers
-        JOIN books ON offers.book_id = books.id
-        JOIN users ON offers.user_id = users.id
-        LEFT JOIN books AS offered_books
-            ON offers.offered_book_id = offered_books.id
-        WHERE books.user_id = ?
-        ORDER BY offers.created_at DESC
-        """,
-        [session["user_id"]]
-    )
+    offers = db.get_received_offers(session["user_id"])
 
     return render_template("offers.html", offers=offers)
 
