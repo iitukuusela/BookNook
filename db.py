@@ -394,3 +394,25 @@ def get_received_offers(user_id):
         """,
         [user_id]
     )
+def get_sent_offers(user_id):
+    return query(
+        """
+        SELECT
+            offers.id,
+            offers.offer_type,
+            offers.offered_price,
+            offers.status,
+            offers.created_at,
+            books.title AS book_title,
+            users.username AS seller_username,
+            offered_books.title AS offered_book_title
+        FROM offers
+        JOIN books ON offers.book_id = books.id
+        JOIN users ON books.user_id = users.id
+        LEFT JOIN books AS offered_books
+            ON offers.offered_book_id = offered_books.id
+        WHERE offers.user_id = ?
+        ORDER BY offers.created_at DESC
+        """,
+        [user_id]
+    )
