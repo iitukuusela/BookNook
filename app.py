@@ -423,18 +423,14 @@ def edit_book(book_id):
             if selected_ids and not db.validate_classification_ids(table, selected_ids):
                 return show_form("Valitse vain kelvollisia luokitteluvaihtoehtoja.")
 
-        db.update_book(
+        db.update_book_with_classifications(
             book_id,
             session["user_id"],
             title,
             author,
             description,
             price,
-            condition_id
-        )
-
-        db.update_book_classifications(
-            book_id,
+            condition_id,
             selected_genres,
             selected_languages,
             selected_formats

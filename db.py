@@ -355,6 +355,72 @@ def update_book_classifications(book_id, genre_ids, language_ids, format_ids):
 
     execute_transaction(statements)
 
+
+def update_book_with_classifications(
+    book_id,
+    user_id,
+    title,
+    author,
+    description,
+    price,
+    condition_id,
+    genre_ids,
+    language_ids,
+    format_ids
+):
+    statements = [
+        (
+            """
+            UPDATE books
+            SET title = ?, author = ?, description = ?,
+                price = ?, condition_id = ?
+            WHERE id = ? AND user_id = ?
+            """,
+            [
+                title,
+                author,
+                description,
+                price,
+                condition_id,
+                book_id,
+                user_id
+            ]
+        ),
+        ("DELETE FROM book_genres WHERE book_id = ?", [book_id]),
+        ("DELETE FROM book_languages WHERE book_id = ?", [book_id]),
+        ("DELETE FROM book_formats WHERE book_id = ?", [book_id])
+    ]
+
+    for genre_id in genre_ids:
+        statements.append((
+            """
+            INSERT INTO book_genres (book_id, genre_id)
+            VALUES (?, ?)
+            """,
+            [book_id, genre_id]
+        ))
+
+    for language_id in language_ids:
+        statements.append((
+            """
+            INSERT INTO book_languages (book_id, language_id)
+            VALUES (?, ?)
+            """,
+            [book_id, language_id]
+        ))
+
+    for format_id in format_ids:
+        statements.append((
+            """
+            INSERT INTO book_formats (book_id, format_id)
+            VALUES (?, ?)
+            """,
+            [book_id, format_id]
+        ))
+
+    execute_transaction(statements)
+
+
 def get_user_books(user_id):
     return query(
         """
