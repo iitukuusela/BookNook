@@ -77,6 +77,7 @@ def register():
 
     return render_template("register.html")
 
+
 @app.route("/add_book", methods=["GET", "POST"])
 def add_book():
     if "user_id" not in session:
@@ -109,10 +110,14 @@ def add_book():
         selected_formats = request.form.getlist("formats")
 
         if not title or len(title) > 100:
-            return show_form("Otsikko ei saa olla tyhjä tai yli 100 merkkiä pitkä.")
+            return show_form(
+                "Otsikko ei saa olla tyhjä tai yli 100 merkkiä pitkä."
+            )
 
         if not author or len(author) > 100:
-            return show_form("Kirjailijan nimi ei saa olla tyhjä tai yli 100 merkkiä pitkä.")
+            return show_form(
+                "Kirjailijan nimi ei saa olla tyhjä tai yli 100 merkkiä pitkä."
+            )
 
         if len(description) > 1000:
             return show_form("Kuvaus saa olla enintään 1000 merkkiä pitkä.")
@@ -123,7 +128,9 @@ def add_book():
             return show_form("Anna hinnaksi kelvollinen numero.")
 
         if not 0 <= price < float("inf") or round(price, 2) != price:
-            return show_form("Hinnan tulee olla vähintään 0 € ja sisältää enintään kaksi desimaalia.")
+            return show_form(
+                "Hinnan tulee olla vähintään 0 € ja sisältää enintään kaksi desimaalia."
+            )
 
         valid_condition = db.validate_condition(condition_id)
 
@@ -140,20 +147,20 @@ def add_book():
         ]
 
         for table, selected_ids in selections:
-            if selected_ids and not db.validate_classification_ids(table, selected_ids):
-                return show_form("Valitse vain kelvollisia luokitteluvaihtoehtoja.")
+            if selected_ids and not db.validate_classification_ids(
+                table, selected_ids
+            ):
+                return show_form(
+                    "Valitse vain kelvollisia luokitteluvaihtoehtoja."
+                )
 
-        book_id = db.create_book(
+        db.create_book_with_classifications(
             session["user_id"],
             title,
             author,
             description,
             price,
-            condition_id
-        )
-
-        db.add_book_classifications(
-            book_id,
+            condition_id,
             selected_genres,
             selected_languages,
             selected_formats
@@ -162,6 +169,7 @@ def add_book():
         return redirect("/")
 
     return show_form()
+
 
 @app.route("/books")
 def books():
