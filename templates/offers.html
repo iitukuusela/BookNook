@@ -1,57 +1,64 @@
 
-<!DOCTYPE html>
-<html lang="fi">
-<head>
-    <meta charset="UTF-8">
-    <title>Saapuneet tarjoukset - BOOKNook</title>
-</head>
-<body>
-    <h1>Saapuneet tarjoukset</h1>
+{% extends "base.html" %}
 
+{% block title %}Saapuneet tarjoukset – BOOKNook{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>Saapuneet tarjoukset</h1>
+    <p>Täällä voit tarkastella saamiasi tarjouksia ja vastata niihin.</p>
+</div>
+
+<section>
     {% if offers %}
         {% for offer in offers %}
-            <div>
+            <div class="book-card offer-card">
                 <h2>{{ offer.book_title }}</h2>
 
-                <p>Tarjouksen tekijä: {{ offer.offer_username }}</p>
+                <p><strong>Tarjouksen tekijä:</strong> {{ offer.offer_username }}</p>
 
                 {% if offer.offer_type == "purchase" %}
-                    <p>Tarjoustyyppi: Ostotarjous</p>
-                    <p>Tarjottu hinta: {{ "%.2f"|format(offer.offered_price) }} €</p>
+                    <p><strong>Tarjoustyyppi:</strong> Ostotarjous</p>
+                    <p><strong>Tarjottu hinta:</strong> {{ "%.2f"|format(offer.offered_price) }} €</p>
                 {% else %}
-                    <p>Tarjoustyyppi: Vaihtotarjous</p>
-                    <p>Vaihdossa tarjottu kirja: {{ offer.offered_book_title }}</p>
+                    <p><strong>Tarjoustyyppi:</strong> Vaihtotarjous</p>
+                    <p><strong>Vaihdossa tarjottu kirja:</strong> {{ offer.offered_book_title }}</p>
                 {% endif %}
 
-                <p>Tarjouksen tila:
+                <div class="offer-status">
+                    <strong>Tarjouksen tila:</strong>
+
                     {% if offer.status == "pending" %}
-                        Odottaa vastausta
+                        <span class="status-pending">Odottaa vastausta</span>
                     {% elif offer.status == "accepted" %}
-                        Hyväksytty
+                        <span class="status-accepted">Hyväksytty</span>
                     {% elif offer.status == "rejected" %}
-                        Hylätty
+                        <span class="status-rejected">Hylätty</span>
                     {% endif %}
-                </p>
+                </div>
 
                 {% if offer.status == "pending" %}
-                    <form method="POST" action="/update_offer/{{ offer.id }}">
+                    <form method="POST" action="/update_offer/{{ offer.id }}" class="offer-actions">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
                         <button type="submit" name="action" value="accept">
                             Hyväksy tarjous
                         </button>
-                        <button type="submit" name="action" value="reject">
+
+                        <button type="submit" name="action" value="reject" class="delete-button">
                             Hylkää tarjous
                         </button>
                     </form>
                 {% endif %}
             </div>
-
-            <hr>
         {% endfor %}
     {% else %}
-        <p>Sinulle ei ole vielä saapunut tarjouksia.</p>
+        <div class="card">
+            <h2>Ei vielä tarjouksia</h2>
+            <p>Sinulle ei ole vielä saapunut tarjouksia.</p>
+        </div>
     {% endif %}
+</section>
 
-    <a href="/">Takaisin etusivulle</a>
-</body>
-</html>
+{% endblock %}

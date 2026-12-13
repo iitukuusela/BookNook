@@ -37,8 +37,8 @@ def index():
 
 @app.route("/test")
 def test():
-    books = db.query("SELECT * FROM books")
-    return f"Kirjoja tietokannassa: {len(books)}"
+    count = db.get_book_count()
+    return f"Kirjoja tietokannassa: {count}"
 
 
 @app.route("/register", methods=["GET", "POST"])
@@ -275,6 +275,23 @@ def my_offers():
 
     return render_template("my_offers.html", offers=offers)
 
+@app.route("/user/<int:user_id>")
+def user_profile(user_id):
+    user = db.get_user_profile(user_id)
+
+    if not user:
+        abort(404)
+
+    stats = db.get_user_profile_stats(user_id)
+    books = db.get_user_profile_books(user_id)
+
+    return render_template(
+        "user_profile.html",
+        user=user[0],
+        stats=stats[0],
+        books=books
+    )
+
 @app.route("/update_offer/<int:offer_id>", methods=["POST"])
 def update_offer(offer_id):
     if "user_id" not in session:
@@ -428,6 +445,7 @@ def delete_book(book_id):
     db.delete_user_book(book_id, session["user_id"])
 
     return redirect("/my_books")
+
 
 
 @app.route("/login", methods=["GET", "POST"])

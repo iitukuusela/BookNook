@@ -1,71 +1,96 @@
 
-<!DOCTYPE html>
-<html lang="fi">
-<head>
-    <meta charset="UTF-8">
-    <title>Lisää kirja - BOOKNook</title>
-</head>
-<body>
-    {% if error %}
-        <p>{{ error }}</p>
-    {% endif %}
+{% extends "base.html" %}
 
+{% block title %}Lisää kirja – BOOKNook{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
     <h1>Lisää kirja myyntiin</h1>
+    <p>Anna kirjalle tiedot ja auta uutta lukijaa löytämään se.</p>
+</div>
 
+{% if error %}
+    <p class="error">{{ error }}</p>
+{% endif %}
+
+<div class="form-card">
     <form method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <h2>Kirjan perustiedot</h2>
+
         <label for="title">Kirjan nimi:</label>
-        <input type="text" id="title" name="title" required>
-        <br><br>
+        <input type="text" id="title" name="title"
+               value="{{ request.form.get('title', '') }}" required>
 
         <label for="author">Kirjailija:</label>
-        <input type="text" id="author" name="author" required>
-        <br><br>
+        <input type="text" id="author" name="author"
+               value="{{ request.form.get('author', '') }}" required>
 
         <label for="description">Kuvaus:</label>
-        <textarea id="description" name="description"></textarea>
-        <br><br>
+        <textarea id="description" name="description"
+                  rows="4">{{ request.form.get('description', '') }}</textarea>
 
         <label for="price">Hinta (€):</label>
-        <input type="number" id="price" name="price" min="0" step="0.01" required>
-        <br><br>
+        <input type="number" id="price" name="price"
+               min="0" step="0.01"
+               value="{{ request.form.get('price', '') }}" required>
 
         <label for="condition_id">Kirjan kunto:</label>
         <select id="condition_id" name="condition_id" required>
             {% for condition in conditions %}
-                <option value="{{ condition.id }}">{{ condition.name }}</option>
+                <option value="{{ condition.id }}"
+                    {% if request.form.get('condition_id', '') == condition.id|string %}selected{% endif %}>
+                    {{ condition.name }}
+                </option>
             {% endfor %}
         </select>
-        <br><br>
 
-        <h3>Genret</h3>
-        {% for genre in genres %}
-            <input type="checkbox" name="genres" value="{{ genre.id }}"
-                {% if genre.id|string in selected_genres %}checked{% endif %}>
-            {{ genre.name }}
-            <br>
-        {% endfor %}
+        <div class="classification-group">
+            <h2>Genret</h2>
+            <p>Valitse kirjalle sopivat genret.</p>
 
-        <h3>Kielet</h3>
-        {% for language in languages %}
-            <input type="checkbox" name="languages" value="{{ language.id }}"
-                {% if language.id|string in selected_languages %}checked{% endif %}>
-            {{ language.name }}
-            <br>
-        {% endfor %}
+            {% for genre in genres %}
+                <label class="checkbox-label">
+                    <input type="checkbox" name="genres" value="{{ genre.id }}"
+                        {% if genre.id|string in selected_genres or genre.id|string in request.form.getlist('genres') %}checked{% endif %}>
+                    {{ genre.name }}
+                </label>
+            {% endfor %}
+        </div>
 
-        <h3>Formaatti</h3>
-        {% for format in formats %}
-            <input type="checkbox" name="formats" value="{{ format.id }}"
-                {% if format.id|string in selected_formats %}checked{% endif %}>
-            {{ format.name }}
-            <br>
-        {% endfor %}
+        <div class="classification-group">
+            <h2>Kielet</h2>
+            <p>Valitse kirjan kieli tai kielet.</p>
 
-        <br>
-        <button type="submit">Lisää kirja</button>
+            {% for language in languages %}
+                <label class="checkbox-label">
+                    <input type="checkbox" name="languages" value="{{ language.id }}"
+                        {% if language.id|string in selected_languages or language.id|string in request.form.getlist('languages') %}checked{% endif %}>
+                    {{ language.name }}
+                </label>
+            {% endfor %}
+        </div>
+
+        <div class="classification-group">
+            <h2>Formaatti</h2>
+            <p>Valitse kirjan formaatti.</p>
+
+            {% for format in formats %}
+                <label class="checkbox-label">
+                    <input type="checkbox" name="formats" value="{{ format.id }}"
+                        {% if format.id|string in selected_formats or format.id|string in request.form.getlist('formats') %}checked{% endif %}>
+                    {{ format.name }}
+                </label>
+            {% endfor %}
+        </div>
+
+        <div class="form-actions">
+            <button type="submit">Lisää kirja myyntiin</button>
+            <a href="/my_books" class="button secondary-button">Peruuta</a>
+        </div>
     </form>
+</div>
 
-    <p><a href="/">Takaisin etusivulle</a></p>
-</body>
-</html>
+{% endblock %}

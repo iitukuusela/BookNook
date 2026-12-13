@@ -1,51 +1,66 @@
 
-<!DOCTYPE html>
-<html lang="fi">
+{% extends "base.html" %}
 
-<head>
-    <meta charset="UTF-8">
-    <title>Selaa kirjoja - BOOKNook</title>
-</head>
-<body>
-    <h1>BOOKNook – Selaa kirjoja</h1>
+{% block title %}Selaa kirjoja – BOOKNook{% endblock %}
 
+{% block content %}
+
+<div class="page-header">
+    <h1>Selaa kirjoja</h1>
+    <p>Löydä seuraava suosikkikirjasi BOOKNookista.</p>
+</div>
+
+<div class="search-section">
     <form method="GET" action="/books">
+        <label for="search">Etsi kirjaa</label>
+
         <input
-        type="text"
-        name="search"
-        placeholder="Hae kirjan nimellä tai kirjailijalla..."
-        value="{{ search }}"
+            type="text"
+            id="search"
+            name="search"
+            placeholder="Kirjan nimi tai kirjailija..."
+            value="{{ search }}"
         >
-        <button type="submit">Hae</button>
+
+        <button type="submit">Hae kirjoja</button>
     </form>
+</div>
 
-
+<section>
     {% if books %}
+        <p>Löytyi {{ books|length }} kirjaa.</p>
+
         {% for book in books %}
-            <div>
+            <div class="book-card">
                 <h2>{{ book.title }}</h2>
-                <p>Kirjailija: {{ book.author }}</p>
-                <p>Kuvaus: {{ book.description }}</p>
-                <p>Hinta: {{ book.price }} €</p>
-                <p>Kunto: {{ book.condition }}</p>
-                <p>Genret: {{ book.genres or "Ei määritelty" }}</p>
-                <p>Kielet: {{ book.languages or "Ei määritelty" }}</p>
-                <p>Formaatti: {{ book.formats or "Ei määritelty" }}</p>
+
+                <p><strong>Kirjailija:</strong> {{ book.author }}</p>
+                <p><strong>Kuvaus:</strong> {{ book.description }}</p>
+                <p><strong>Hinta:</strong> {{ "%.2f"|format(book.price) }} €</p>
+                <p><strong>Kunto:</strong> {{ book.condition }}</p>
+                <p><strong>Genret:</strong> {{ book.genres or "Ei määritelty" }}</p>
+                <p><strong>Kielet:</strong> {{ book.languages or "Ei määritelty" }}</p>
+                <p><strong>Formaatti:</strong> {{ book.formats or "Ei määritelty" }}</p>
+
                 <p>
-                    Myyjä:
+                    <strong>Myyjä:</strong>
                     <a href="/user/{{ book.user_id }}">{{ book.username }}</a>
                 </p>
 
                 {% if session.get("user_id") and session.get("user_id") != book.user_id %}
-                    <a href="/make_offer/{{ book.id }}">Tee tarjous</a>
+                    <a href="/make_offer/{{ book.id }}" class="button">
+                        Tee tarjous
+                    </a>
                 {% endif %}
             </div>
-            <hr>
         {% endfor %}
-    {% else %}
-        <p>Kirjoja ei ole vielä lisätty.</p>
-    {% endif %}
 
-    <a href="/">Takaisin etusivulle</a>
-</body>
-</html>
+    {% else %}
+        <div class="card">
+            <h2>Kirjoja ei löytynyt</h2>
+            <p>Kokeile toista hakusanaa tai tarkista myöhemmin uudelleen.</p>
+        </div>
+    {% endif %}
+</section>
+
+{% endblock %}

@@ -1,0 +1,48 @@
+
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}BOOKNook{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <nav>
+        <a href="/" class="logo">BOOKNook</a>
+
+        <div class="nav-links">
+            <a href="/">Etusivu</a>
+            <a href="/books">Selaa kirjoja</a>
+
+            {% if session.get("user_id") %}
+                <a href="/add_book">Lisää kirja</a>
+                <a href="/my_books">Omat kirjani</a>
+                <a href="/offers">Saapuneet tarjoukset</a>
+                <a href="/my_offers">Omat tarjoukset</a>
+                <a href="/user/{{ session.get('user_id') }}">Oma profiili</a>
+
+                <form method="POST" action="/logout" class="logout-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit">Kirjaudu ulos</button>
+                </form>
+            {% else %}
+                <a href="/login">Kirjaudu sisään</a>
+                <a href="/register">Rekisteröidy</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <main>
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <p class="success">{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+</body>
+</html>

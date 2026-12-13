@@ -1,45 +1,71 @@
 
-<!DOCTYPE html>
-<html lang="fi">
-<head>
-    <meta charset="UTF-8">
-    <title>{{ user.username }} - BOOKNook</title>
-</head>
-<body>
-    <h1>Käyttäjän {{ user.username }} profiili</h1>
+{% extends "base.html" %}
 
+{% block title %}{{ user.username }} – BOOKNook{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>Käyttäjän {{ user.username }} profiili</h1>
+    <p>Tutustu käyttäjän kirjoihin ja toimintaan BOOKNookissa.</p>
+</div>
+
+<section class="profile-stats">
     <h2>Tilastot</h2>
 
-    <p>Kirjoja yhteensä: {{ stats.total_books }}</p>
-    <p>Myynnissä: {{ stats.available_books or 0 }}</p>
-    <p>Myyty tai vaihdettu: {{ stats.sold_books or 0 }}</p>
+    <div class="stats-grid">
+        <div class="stat-card">
+            <span class="stat-number">{{ stats.total_books }}</span>
+            <span class="stat-label">Kirjoja yhteensä</span>
+        </div>
 
+        <div class="stat-card">
+            <span class="stat-number">{{ stats.available_books or 0 }}</span>
+            <span class="stat-label">Myynnissä</span>
+        </div>
+
+        <div class="stat-card">
+            <span class="stat-number">{{ stats.sold_books or 0 }}</span>
+            <span class="stat-label">Myyty tai vaihdettu</span>
+        </div>
+    </div>
+</section>
+
+<section>
     <h2>Käyttäjän kirjat</h2>
 
     {% if books %}
         {% for book in books %}
-            <div>
+            <div class="book-card">
                 <h3>{{ book.title }}</h3>
-                <p>Kirjailija: {{ book.author }}</p>
-                <p>Kuvaus: {{ book.description }}</p>
-                <p>Hinta: {{ "%.2f"|format(book.price) }} €</p>
-                <p>Kunto: {{ book.condition }}</p>
-                <p>Genret: {{ book.genres or "Ei määritelty" }}</p>
-                <p>Kielet: {{ book.languages or "Ei määritelty" }}</p>
-                <p>Formaatti: {{ book.formats or "Ei määritelty" }}</p>
+
+                <p><strong>Kirjailija:</strong> {{ book.author }}</p>
+                <p><strong>Kuvaus:</strong> {{ book.description or "Ei kuvausta." }}</p>
+                <p><strong>Hinta:</strong> {{ "%.2f"|format(book.price) }} €</p>
+                <p><strong>Kunto:</strong> {{ book.condition }}</p>
+                <p><strong>Genret:</strong> {{ book.genres or "Ei määritelty" }}</p>
+                <p><strong>Kielet:</strong> {{ book.languages or "Ei määritelty" }}</p>
+                <p><strong>Formaatti:</strong> {{ book.formats or "Ei määritelty" }}</p>
 
                 {% if book.status == "available" %}
-                    <p>Tila: Myynnissä</p>
+                    <span class="status-available">Myynnissä</span>
                 {% else %}
-                    <p>Tila: Myyty tai vaihdettu</p>
+                    <span class="status-sold">Myyty tai vaihdettu</span>
                 {% endif %}
+
+            
             </div>
-            <hr>
         {% endfor %}
     {% else %}
-        <p>Käyttäjällä ei ole vielä kirjoja.</p>
+        <div class="card">
+            <h2>Ei vielä kirjoja</h2>
+            <p>Käyttäjä ei ole vielä lisännyt kirjoja BOOKNookiin.</p>
+        </div>
     {% endif %}
+</section>
 
-    <a href="/">Takaisin etusivulle</a>
-</body>
-</html>
+<div class="section-actions">
+    <a href="/" class="button secondary-button">Takaisin etusivulle</a>
+</div>
+
+{% endblock %}

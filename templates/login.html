@@ -1,29 +1,37 @@
-<!DOCTYPE html>
-<html lang="fi">
-<head>
-    <meta charset="UTF-8">
-    <title>Kirjaudu - BOOKNook</title>
-</head>
-<body>
-    <h1>Kirjaudu BOOKNookiin</h1>
 
-    {% if error %}
-        <p>{{ error }}</p>
-    {% endif %}
+{% extends "base.html" %}
 
-    <form method="POST">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <label for="username">Käyttäjätunnus:</label>
-        <input type="text" id="username" name="username" required>
+{% block title %}Kirjaudu sisään – BOOKNook{% endblock %}
 
-        <br><br>
+{% block content %}
 
-        <label for="password">Salasana:</label>
-        <input type="password" id="password" name="password" required>
+<div class="auth-container">
+    <div class="form-card auth-card">
+        <h1>Kirjaudu BOOKNookiin</h1>
+        <p>Tervetuloa takaisin! Kirjaudu sisään jatkaaksesi.</p>
 
-        <br><br>
+        {% if error %}
+            <p class="error">{{ error }}</p>
+        {% endif %}
 
-        <button type="submit">Kirjaudu</button>
-    </form>
-</body>
-</html>
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <label for="username">Käyttäjätunnus:</label>
+            <input type="text" id="username" name="username"
+                   value="{{ request.form.get('username', '') }}" required>
+
+            <label for="password">Salasana:</label>
+            <input type="password" id="password" name="password" required>
+
+            <button type="submit" class="auth-button">Kirjaudu sisään</button>
+        </form>
+
+        <p class="auth-link">
+            Eikö sinulla ole vielä tunnusta?
+            <a href="/register">Rekisteröidy tästä</a>
+        </p>
+    </div>
+</div>
+
+{% endblock %}

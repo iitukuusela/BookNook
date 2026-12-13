@@ -1,81 +1,61 @@
 
-<!DOCTYPE html>
-<html lang="fi">
-<head>
-    <meta charset="UTF-8">
-    <title>BOOKNook</title>
-</head>
-<body>
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <p>{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
-    <h1>BOOKNook</h1>
+{% extends "base.html" %}
+
+{% block title %}Etusivu – BOOKNook{% endblock %}
+
+{% block content %}
+
+<div class="welcome">
+    <h1>Tervetuloa BOOKNookiin!</h1>
     <p>Parempi paikka luetuille kirjoille.</p>
 
     {% if session.get("user_id") %}
         <h2>Hei, {{ session.get("username") }}!</h2>
-
-        <a href="/add_book">Lisää uusi kirja</a>
-        <br><br>
-        <a href="/my_books">Omat kirjani</a>
-        <br><br>
-        <a href="/offers">Saapuneet tarjoukset</a>
-        <br><br>
-        <a href="/my_offers">Omat tekemäni tarjoukset</a>  
-        <br><br>
-        <form method="POST" action="/logout">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <button type="submit">Kirjaudu ulos</button>
-        </form>
-
+        <p>Löydä seuraava suosikkikirjasi tai lisää oma kirjasi myyntiin.</p>
     {% else %}
-        <p>Tervetuloa tutustumaan BOOKNookiin!</p>
-
-        <a href="/register">Rekisteröidy</a>
-        <br><br>
-        <a href="/login">Kirjaudu sisään</a>
+        <p>Osta, myy ja vaihda käytettyjä kirjoja helposti.</p>
+        <a href="/register" class="button">Liity mukaan</a>
     {% endif %}
+</div>
 
-    <hr>
-
+<section>
     <h2>Myynnissä olevat kirjat</h2>
 
-    <a href="/books">Selaa kaikkia kirjoja</a>
+    <p>
+        <a href="/books" class="button">Selaa kaikkia kirjoja</a>
+    </p>
 
     {% if books %}
         {% for book in books %}
-            <div>
+            <div class="book-card">
                 <h3>{{ book.title }}</h3>
-                <p>Kirjailija: {{ book.author }}</p>
-                <p>Kuvaus: {{ book.description }}</p>
-                <p>Hinta: {{ "%.2f"|format(book.price) }} €</p>
-                <p>Kunto: {{ book.condition }}</p>
-                <p>Genret: {{ book.genres or "Ei määritelty" }}</p>
-                <p>Kielet: {{ book.languages or "Ei määritelty" }}</p>
-                <p>Formaatti: {{ book.formats or "Ei määritelty" }}</p>
+
+                <p><strong>Kirjailija:</strong> {{ book.author }}</p>
+                <p><strong>Kuvaus:</strong> {{ book.description }}</p>
+                <p><strong>Hinta:</strong> {{ "%.2f"|format(book.price) }} €</p>
+                <p><strong>Kunto:</strong> {{ book.condition }}</p>
+                <p><strong>Genret:</strong> {{ book.genres or "Ei määritelty" }}</p>
+                <p><strong>Kielet:</strong> {{ book.languages or "Ei määritelty" }}</p>
+                <p><strong>Formaatti:</strong> {{ book.formats or "Ei määritelty" }}</p>
+
                 <p>
-                    Myyjä:
+                    <strong>Myyjä:</strong>
                     <a href="/user/{{ book.user_id }}">{{ book.username }}</a>
                 </p>
 
                 {% if session.get("user_id") == book.user_id %}
-                    <a href="/edit_book/{{ book.id }}">Muokkaa</a>
+                    <a href="/edit_book/{{ book.id }}" class="button">Muokkaa</a>
 
-                    <form method="POST"
-                        action="/delete_book/{{ book.id }}">
+                    <form method="POST" action="/delete_book/{{ book.id }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                         <button type="submit">Poista kirja</button>
                     </form>
                 {% endif %}
             </div>
-
-            <hr>
         {% endfor %}
     {% else %}
         <p>Myynnissä ei ole vielä kirjoja.</p>
     {% endif %}
+</section>
 
-</body>
-</html>
+{% endblock %}

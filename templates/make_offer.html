@@ -1,37 +1,41 @@
 
-<!DOCTYPE html>
-<html lang="fi">
-<head>
-    <meta charset="UTF-8">
-    <title>Tee tarjous - BOOKNook</title>
-</head>
-<body>
+{% extends "base.html" %}
+
+{% block title %}Tee tarjous – BOOKNook{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
     <h1>Tee tarjous kirjasta</h1>
+    <p>Lähetä myyjälle osto- tai vaihtotarjous.</p>
+</div>
 
+<div class="card offer-book">
     <h2>{{ book.title }}</h2>
-    <p>Kirjailija: {{ book.author }}</p>
-    <p>Myyjä: {{ book.username }}</p>
-    <p>Kirjan hinta: {{ book.price }} €</p>
+    <p><strong>Kirjailija:</strong> {{ book.author }}</p>
+    <p><strong>Myyjä:</strong> {{ book.username }}</p>
+    <p><strong>Kirjan hinta:</strong> {{ "%.2f"|format(book.price) }} €</p>
+</div>
 
-    {% if error %}
-        <p>{{ error }}</p>
-    {% endif %}
+{% if error %}
+    <p class="error">{{ error }}</p>
+{% endif %}
 
+<div class="form-card">
     <form method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <h2>Tarjouksen tiedot</h2>
+
         <label for="offer_type">Tarjouksen tyyppi:</label>
         <select name="offer_type" id="offer_type" required>
             <option value="purchase">Ostotarjous</option>
             <option value="exchange">Vaihtotarjous</option>
         </select>
 
-        <br><br>
-
         <label for="offered_price">Tarjoamasi hinta (€):</label>
         <input type="number" name="offered_price" id="offered_price"
                min="0" step="0.01">
-
-        <br><br>
 
         <label for="offered_book_id">Vaihdossa tarjoamasi kirja:</label>
         <select name="offered_book_id" id="offered_book_id">
@@ -43,12 +47,11 @@
             {% endfor %}
         </select>
 
-        <br><br>
-
-        <button type="submit">Lähetä tarjous</button>
+        <div class="form-actions">
+            <button type="submit">Lähetä tarjous</button>
+            <a href="/books" class="button secondary-button">Peruuta</a>
+        </div>
     </form>
+</div>
 
-    <br>
-    <a href="/books">Takaisin kirjoihin</a>
-</body>
-</html>
+{% endblock %}

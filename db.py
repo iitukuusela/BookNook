@@ -11,12 +11,13 @@ def get_connection():
 
 def execute(sql, params=None):
     connection = get_connection()
-    cursor = connection.execute(sql, params or ())
-    connection.commit()
 
-    g.last_insert_id = cursor.lastrowid
-
-    connection.close()
+    try:
+        cursor = connection.execute(sql, params or ())
+        connection.commit()
+        g.last_insert_id = cursor.lastrowid
+    finally:
+        connection.close()
 
 
 def execute_transaction(statements):
@@ -42,10 +43,12 @@ def last_insert_id():
 
 def query(sql, params=None):
     connection = get_connection()
-    results = connection.execute(sql, params or ()).fetchall()
-    connection.close()
 
-    return results
+    try:
+        results = connection.execute(sql, params or ()).fetchall()
+        return results
+    finally:
+        connection.close()
 
 def get_available_books():
     return query(
@@ -141,16 +144,20 @@ def create_user(username, password_hash):
 
 def get_user_by_login(username):
     return query(
-        "SELECT * FROM users WHERE username = ?",
+        """
+        SELECT id, username, password_hash
+        FROM users
+        WHERE username = ?
+        """,
         [username]
     )
 
 def get_book_form_options():
     return (
-        query("SELECT * FROM conditions"),
-        query("SELECT * FROM genres"),
-        query("SELECT * FROM languages"),
-        query("SELECT * FROM formats")
+        query("SELECT id, name FROM conditions"),
+        query("SELECT id, name FROM genres"),
+        query("SELECT id, name FROM languages"),
+        query("SELECT id, name FROM formats")
     )
 
 
@@ -160,8 +167,12 @@ def validate_condition(condition_id):
         [condition_id]
     )
 
-
 def validate_classification_ids(table, selected_ids):
+    allowed_tables = ["genres", "languages", "formats"]
+
+    if table not in allowed_tables:
+        return False
+
     placeholders = ",".join("?" for _ in selected_ids)
 
     valid_ids = query(
@@ -211,7 +222,12 @@ def add_book_classifications(book_id, genre_ids, language_ids, format_ids):
 
 def get_book_for_edit(book_id, user_id):
     return query(
-        "SELECT * FROM books WHERE id = ? AND user_id = ?",
+        """
+        SELECT id, user_id, title, author, description,
+               price, condition_id, status
+        FROM books
+        WHERE id = ? AND user_id = ?
+        """,
         [book_id, user_id]
     )
 
@@ -321,7 +337,10 @@ def get_user_books(user_id):
 def get_book_for_offer(book_id):
     return query(
         """
-        SELECT books.*, users.username
+        SELECT books.id, books.user_id, books.title,
+               books.author, books.description, books.price,
+               books.condition_id, books.status,
+               users.username
         FROM books
         JOIN users ON books.user_id = users.id
         WHERE books.id = ? AND books.status = 'available'
@@ -518,11 +537,107 @@ def accept_exchange_offer(
             [offered_book_id]
         )
     ])
-    
+
 def delete_user_book(book_id, user_id):
-    execute(
-        "DELETE FROM books WHERE id = ? AND user_id = ?",
+    book = query(
+        "SELECT id FROM books WHERE id = ? AND user_id = ?",
         [book_id, user_id]
     )
 
+    if not book:
+        return False
 
+    execute_transaction([
+        (
+            "DELETE FROM offers WHERE book_id = ? OR offered_book_id = ?",
+            [book_id, book_id]
+        ),
+        (
+            "DELETE FROM book_genres WHERE book_id = ?",
+            [book_id]
+        ),
+        (
+            "DELETE FROM book_languages WHERE book_id = ?",
+            [book_id]
+        ),
+        (
+            "DELETE FROM book_formats WHERE book_id = ?",
+            [book_id]
+        ),
+        (
+            "DELETE FROM books WHERE id = ? AND user_id = ?",
+            [book_id, user_id]
+        )
+    ])
+
+    return True
+
+def get_book_count():
+    books = query("SELECT COUNT(*) AS count FROM books")
+    return books[0]["count"]
+
+def get_user_profile(user_id):
+    return query(
+        """
+        SELECT id, username, created_at
+        FROM users
+        WHERE id = ?
+        """,
+        [user_id]
+    )
+
+
+def get_user_profile_stats(user_id):
+    return query(
+        """
+        SELECT
+            COUNT(*) AS total_books,
+            SUM(CASE WHEN status = 'available' THEN 1 ELSE 0 END) AS available_books,
+            SUM(CASE WHEN status = 'sold' THEN 1 ELSE 0 END) AS sold_books
+        FROM books
+        WHERE user_id = ?
+        """,
+        [user_id]
+    )
+
+
+def get_user_profile_books(user_id):
+    return query(
+        """
+        SELECT
+            books.id,
+            books.title,
+            books.author,
+            books.description,
+            books.price,
+            books.status,
+            conditions.name AS condition,
+
+            (
+                SELECT GROUP_CONCAT(genres.name, ', ')
+                FROM book_genres
+                JOIN genres ON book_genres.genre_id = genres.id
+                WHERE book_genres.book_id = books.id
+            ) AS genres,
+
+            (
+                SELECT GROUP_CONCAT(languages.name, ', ')
+                FROM book_languages
+                JOIN languages ON book_languages.language_id = languages.id
+                WHERE book_languages.book_id = books.id
+            ) AS languages,
+
+            (
+                SELECT GROUP_CONCAT(formats.name, ', ')
+                FROM book_formats
+                JOIN formats ON book_formats.format_id = formats.id
+                WHERE book_formats.book_id = books.id
+            ) AS formats
+
+        FROM books
+        JOIN conditions ON books.condition_id = conditions.id
+        WHERE books.user_id = ?
+        ORDER BY books.id DESC
+        """,
+        [user_id]
+    )
