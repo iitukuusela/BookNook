@@ -195,6 +195,67 @@ def create_book(user_id, title, author, description, price, condition_id):
 
     return last_insert_id()
 
+def create_book_with_classifications(
+    user_id,
+    title,
+    author,
+    description,
+    price,
+    condition_id,
+    genre_ids,
+    language_ids,
+    format_ids
+):
+    connection = get_connection()
+
+    try:
+        cursor = connection.execute(
+            """
+            INSERT INTO books
+            (user_id, title, author, description, price, condition_id)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            [user_id, title, author, description, price, condition_id]
+        )
+
+        book_id = cursor.lastrowid
+
+        for genre_id in genre_ids:
+            connection.execute(
+                """
+                INSERT INTO book_genres (book_id, genre_id)
+                VALUES (?, ?)
+                """,
+                [book_id, genre_id]
+            )
+
+        for language_id in language_ids:
+            connection.execute(
+                """
+                INSERT INTO book_languages (book_id, language_id)
+                VALUES (?, ?)
+                """,
+                [book_id, language_id]
+            )
+
+        for format_id in format_ids:
+            connection.execute(
+                """
+                INSERT INTO book_formats (book_id, format_id)
+                VALUES (?, ?)
+                """,
+                [book_id, format_id]
+            )
+
+        connection.commit()
+        return book_id
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
 
 def add_book_classifications(book_id, genre_ids, language_ids, format_ids):
     statements = []
