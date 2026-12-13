@@ -23,6 +23,7 @@ BOOKNook on Flaskilla ja SQLite-tietokannalla toteutettu kirjojen verkkomarkkina
 - SQLite
 - HTML
 - SQL
+- CSS
 
 ## Asennus ja käynnistäminen
 
@@ -90,16 +91,17 @@ Tietokantatiedosto `database.db` luodaan paikallisesti eikä sitä tarvitse lis�
 
 ## Projektin rakenne
 
-- `app.py` – Flask-reitit ja sovelluksen toiminnallisuus
-- `db.py` – tietokantakyselyt ja tietokantatoiminnot
-- `schema.sql` – tietokannan taulujen rakenteet
-- `init_db.py` – tietokannan alustaminen
-- `populate_db.py` – valmiiden luokitteluvaihtoehtojen lisääminen
-- `templates/` – sovelluksen HTML-sivut
-- `requirements.txt` – sovelluksen Python-riippuvuudet
+- app.py – Flask-reitit ja sovelluksen toiminnallisuus
+- db.py – tietokantakyselyt ja tietokantatoiminnot
+- schema.sql – tietokannan taulujen rakenteet
+- init_db.py – tietokannan alustaminen
+- populate_db.py – valmiiden luokitteluvaihtoehtojen lisääminen
+- templates/ – sovelluksen HTML-sivut
+- static/ – sovelluksen CSS-tyylit
+- requirements.txt – sovelluksen Python-riippuvuudet
 
 ## Käyttö
 
 Sovelluksessa käyttäjä voi rekisteröityä ja kirjautua sisään. Kirjautunut käyttäjä voi lisätä kirjoja myyntiin, muokata omia kirjojaan ja tarkastella profiilisivuja.
 
-Muut käyttäjät voivat etsiä kirjoja ja tehdä niistä ostotarjouksia tai vaihtotarjouksia. Kirjan omistaja voi hyväksyä tai hylätä saamansa tarjoukset.
+Muut käyttäjät voivat etsiä kirjoja ja tehdä niistä ostotarjouksia tai vaihtotarjouksia. Kirjan omistaja voi hyväksyä tai hylätä saamansa tarjoukset.Käyttäjäprofiileissa näkyvät käyttäjän kirjat ja niihin liittyviä tilastoja.
