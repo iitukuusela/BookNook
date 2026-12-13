@@ -105,3 +105,18 @@ Tietokantatiedosto `database.db` luodaan paikallisesti eikä sitä tarvitse lis�
 Sovelluksessa käyttäjä voi rekisteröityä ja kirjautua sisään. Kirjautunut käyttäjä voi lisätä kirjoja myyntiin, muokata omia kirjojaan ja tarkastella profiilisivuja.
 
 Muut käyttäjät voivat etsiä kirjoja ja tehdä niistä ostotarjouksia tai vaihtotarjouksia. Kirjan omistaja voi hyväksyä tai hylätä saamansa tarjoukset.Käyttäjäprofiileissa näkyvät käyttäjän kirjat ja niihin liittyviä tilastoja.
+
+## Pylint raportti
+(venv) iitukuusela@Iitu-MacBook-Air BOOKNook % python -m pylint db.py
+************* Module db
+db.py:211:0: R0913: Too many arguments (6/5) (too-many-arguments)
+db.py:211:0: R0917: Too many positional arguments (6/5) (too-many-positional-arguments)
+db.py:225:0: R0913: Too many arguments (9/5) (too-many-arguments)
+db.py:225:0: R0917: Too many positional arguments (9/5) (too-many-positional-arguments)
+db.py:352:0: R0913: Too many arguments (7/5) (too-many-arguments)
+db.py:352:0: R0917: Too many positional arguments (7/5) (too-many-positional-arguments)
+db.py:394:0: R0913: Too many arguments (10/5) (too-many-arguments)
+db.py:394:0: R0917: Too many positional arguments (10/5) (too-many-positional-arguments)
+
+-----------------------------------------------------------------------------------------------------
+Your code has been rated at 9.47/10 (previous run: 7.94/10, +1.53) -- below fail-under threshold (10)
